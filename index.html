@@ -919,7 +919,8 @@ const CFG=window.PL_CONFIG||{};
 const GROUP=((new URLSearchParams(location.search).get('g'))||CFG.group||'friends').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,24)||'friends';
 let uid=LS.get('pl_pid');if(!uid){uid=Math.random().toString(36).slice(2)+Date.now().toString(36);LS.set('pl_pid',uid)}
 let rows=[];const ready=!!(CFG.url&&CFG.key);
-const api=(path,opt={})=>{const h={apikey:CFG.key,'Content-Type':'application/json',...(opt.headers||{})};if(/^eyJ/.test(CFG.key))h.Authorization='Bearer '+CFG.key;return fetch(CFG.url.replace(/\/+$/,'')+'/rest/v1/'+path,{...opt,headers:h})};
+const api=(path,opt={})=>{const h={apikey:CFG.key,'Content-Type':'application/json',...(opt.headers||{})};if(/^eyJ/.test(CFG.key))h.Authorization='Bearer '+CFG.key;return fetch(CFG.url.trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'')+'/rest/v1/'+path,{...opt,headers:h})};
+const why=async r=>{let t='';try{t=await r.text()}catch(e){}let m=t;try{const j=JSON.parse(t);m=j.message||j.msg||j.error||t}catch(e){}return{msg:'HTTP '+r.status+' '+String(m).slice(0,140)}};
 function renderYou(){const off=JSON.parse(LS.get(OFF)||'null');$('youS').textContent=off?off.s.toLocaleString()+' · Lv '+off.l:'Not played yet'}
 function renderLB(){
   const ol=$('lb');ol.textContent='';
@@ -935,17 +936,18 @@ function renderLB(){
 async function loadLB(){
   if(!ready)return;
   try{const r=await api('scores?select=pid,name,score,level&day=eq.'+today+'&grp=eq.'+encodeURIComponent(GROUP)+'&v=eq.14&order=score.desc&limit=100');
-    if(!r.ok)throw 0;rows=await r.json();renderLB()}
-  catch(e){$('lbnote').textContent='Could not load the leaderboard right now.'}
+    if(!r.ok)throw await why(r);rows=await r.json();renderLB()}
+  catch(e){$('lbnote').textContent='Could not load the leaderboard: '+(e&&e.msg||e&&e.message||e)}
 }
 async function submit(s,l){
   if(!ready){$('lbnote').textContent='Leaderboard not set up yet: add your Supabase details to config.js.';return}
   try{const r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14})});
-    if(!r.ok&&r.status!=409)throw 0;loadLB()}
-  catch(e){$('lbnote').textContent='Your score could not be posted to the board.'}
+    if(!r.ok&&r.status!=409)throw await why(r);const o=JSON.parse(LS.get(OFF)||'null');if(o){o.posted=1;LS.set(OFF,JSON.stringify(o))}loadLB()}
+  catch(e){$('lbnote').textContent='Your score could not be posted: '+(e&&e.msg||e&&e.message||e)}
 }
 renderYou();
-if(ready)loadLB();else $('lbnote').textContent='Leaderboard not set up yet: add your Supabase details to config.js.';
+// an official run that could not be posted earlier (e.g. before the board was set up) is sent again on the next visit
+if(ready){const o=JSON.parse(LS.get(OFF)||'null');if(o&&!o.posted)submit(o.s,o.l);else loadLB()}else $('lbnote').textContent='Leaderboard not set up yet: add your Supabase details to config.js.';
 setInterval(()=>{if(st!='play')loadLB()},30000);
 }
 </script>
