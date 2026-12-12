@@ -618,7 +618,7 @@ function block(x,y,w,h,c,flash){
 }
 const curBarAt=vt=>{let i=0;while(barT[i+1]!==undefined&&barT[i+1]<=vt)i++;return i};
 let lastFrame=performance.now();
-function frame(nowMs){
+function frameBody(nowMs){
   const dt=Math.min(.05,(nowMs-lastFrame)/1000);lastFrame=nowMs;
   cx.setTransform(DPR,0,0,DPR,0,0);
   if(st=='play'&&frozen){
@@ -687,7 +687,7 @@ function frame(nowMs){
   const beat=stepLen(curBar)*4,beatPh=vt>0?((vt-barStart(curBar))/beat)%1:1,pulse=playing?Math.exp(-beatPh*6):0;
   cx.fillStyle=col(pal.bg);cx.fillRect(0,0,W,H);
   if(boost&&bw8>.2)cx.translate((Math.random()-.5)*4*bw8,(Math.random()-.5)*4*bw8);
-  const le=laser?(nowMs-laser.start)/1000:9;
+  const le=laser?Math.max(0,(nowMs-laser.start)/1000):9;
   if(laser&&le>LASER_MS/1000)laser=null;
   cv.style.filter=laser&&le<.14?'grayscale(1) contrast(5) invert(1)':'';
   if(laser&&le<.7){const a=10*(1-le/.7);cx.translate((Math.random()-.5)*a,(Math.random()-.5)*a)}
@@ -901,6 +901,13 @@ function frame(nowMs){
   setScore(score);$('hl').textContent='Level '+(lvl+1)+(isBreak(lvl)?' · Break':'');
   $('hm').textContent=st=='idle'?'':(official?'Official run':'Practice')+' · '+bpmOf(curBar)+' bpm';
   $('hm').style.color=col(pal.pl);
+}
+// one frame: uses the same clock as key presses (so effects never start "in the future"), and an error in one
+// frame is logged and skipped instead of stopping the game
+let frameErrs=0;
+function frame(){
+  const nowMs=performance.now();
+  try{frameBody(nowMs)}catch(e){if(frameErrs++<5)console.error('Pulse Lane frame error',e);try{cx.restore();cx.globalAlpha=1;cx.shadowBlur=0;cv.style.filter=''}catch(e2){}}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
