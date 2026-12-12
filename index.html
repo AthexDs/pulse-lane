@@ -100,6 +100,16 @@ li.p1 .nm,li.p2 .nm,li.p3 .nm,li.p4 .nm,li.p5 .nm{font-weight:700}
 li .n .ic{display:inline-block;vertical-align:-3px;margin-right:6px}
 li .n .ic svg{display:block}
 @keyframes rainbow{from{background-position:0% 0}to{background-position:-133.333% 0}}
+.locked{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:22px 14px;border-radius:14px;background:#232428;color:var(--dim)}
+.locked[hidden]{display:none}
+#lb[hidden]{display:none}
+.locked b{font:400 18px Bungee,sans-serif;color:var(--ink)}
+.locked svg{opacity:.85}
+li.rise{animation:riseglow 2.2s ease-out}
+@keyframes riseglow{0%,30%{box-shadow:inset 0 0 0 2px #1ee8ff,0 0 22px #1ee8ffaa}100%{box-shadow:inset 0 0 0 2px #f4f2ea,0 0 0 transparent}}
+.lbburst{position:absolute;width:6px;height:6px;border-radius:1px;pointer-events:none;z-index:5}
+.lbflash{position:absolute;inset:0;border-radius:10px;background:#fff;pointer-events:none;z-index:4}
+.lbrank{position:absolute;right:-6px;top:-14px;font:400 13px Bungee,sans-serif;color:#001820;background:#1ee8ff;border-radius:99px;padding:1px 9px;z-index:6;pointer-events:none}
 </style>
 </head>
 <body>
@@ -130,7 +140,8 @@ li .n .ic svg{display:block}
     <p class="note">Wide blocks appear from level 6, long blocks from 16, square blocks from 21 and stealth blocks from 26. You can't pass through a lane while a long block holds it, so tap past it instead. Grab the spinning cubes on open lanes to fill your meter. Every 10 cubes is one charge: press Space or tap the meter for a random power-up (Double Points, Shield or Boost).</p>
     <h3>Today's group board</h3>
     <div class="you" id="you"><span>Your official score</span><span id="youS">Not played yet</span></div>
-    <ol id="lb"></ol>
+    <div id="lblock" class="locked"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" fill="#1ee8ff"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="#1ee8ff" stroke-width="2.2"/><circle cx="12" cy="15.5" r="1.6" fill="#111113"/></svg><b>Board locked</b><span>Finish today's run to see where you rank.</span></div>
+    <ol id="lb" hidden></ol>
     <p class="note" id="lbnote">Loading scores…</p>
     <p class="note">A new song and a fresh board every day at midnight, your local time.</p>
     <p class="credit">Created by Drew S.</p>
@@ -378,11 +389,13 @@ function humOff(){if(!hum||!ac){hum=null;return}const t=ac.currentTime;hum.g.gai
 // Boost riff: a fast climbing supersaw arpeggio over a driving pulse, at its own speed while the song races ahead.
 function riff(){
   const b=pws.boost;if(!b||!ac)return;if(!b.riffT)b.riffT=ac.currentTime+.02;
-  const bb=curBarAt(Math.max(0,vnow())),ch=chordOf(bb),tones=[ch[0],ch[1],ch[2],ch[0]+12,ch[1]+12,ch[2]+12];
+  const bb=curBarAt(Math.max(0,vnow())),inBreak=isBreak(levelOf(bb)),ch=chordOf(bb),tones=[ch[0],ch[1],ch[2],ch[0]+12,ch[1]+12,ch[2]+12];
   while(b.riffT<ac.currentTime+.12){
     const i=b.riffI++,t=b.riffT,step=[0,1,2,3,2,3,4,5][i%8],oct=12*(Math.floor(i/8)%3);
-    ss(t,song.root+24+tones[step]+oct,.07,.03,false);
-    if(i%4==0){kick(t,.3)}else if(i%2==0)noise(t,'highpass',8000,.1,.03);
+    // while the boost flies through a break level, the riff stays as calm as the break music
+    if(inBreak){ss(t,song.root+24+tones[step]+oct,.07,.01,false);if(i%8==0)kick(t,.3,.18);else if(i%4==2)noise(t,'highpass',8000,.025,.03)}
+    else{ss(t,song.root+24+tones[step]+oct,.07,.03,false);
+    if(i%4==0){kick(t,.3)}else if(i%2==0)noise(t,'highpass',8000,.1,.03)}
     b.riffT+=.075;
   }
 }
@@ -592,7 +605,7 @@ function die(o){
   const x=laneCenter(lane),y=H*.82,c=pal[o.k];
   for(let i=0;i<48;i++){const a=Math.random()*6.28,v=80+Math.random()*320;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:Math.random()<.5?pal.pl.slice():c.slice()})}
   const secs=Math.max(0,vnow()).toFixed(1),topBpm=Math.round(song.bpm*rate(lvl));
-  if(official){LS.set(OFF,JSON.stringify({s:score,l:lvl+1,d:dodged,secs,bpm:topBpm}));submit(score,lvl+1)}
+  if(official){lbReveal=true;LS.set(OFF,JSON.stringify({s:score,l:lvl+1,d:dodged,secs,bpm:topBpm}));submit(score,lvl+1)}
   setTimeout(()=>showOver(secs,topBpm),900);
 }
 function showOver(secs,topBpm){
@@ -950,7 +963,39 @@ function renderYou(){const off=JSON.parse(LS.get(OFF)||'null');$('youS').textCon
 const RANK_ICON=['<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 18.5h18L19.6 7.5l-4.6 4.2L12 4.5l-3 7.2-4.6-4.2z" fill="#ffd34d" stroke="#c98a00" stroke-width="1.2" stroke-linejoin="round"/><rect x="3" y="19" width="18" height="2.4" rx="1" fill="#e0a800"/><circle cx="12" cy="4" r="1.4" fill="#ff5a8a"/><circle cx="4.2" cy="7.3" r="1.2" fill="#4fd8ff"/><circle cx="19.8" cy="7.3" r="1.2" fill="#4fd8ff"/></svg>',
  '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6.5 1.5h4.2l2.3 6.5H8.8z" fill="#2f8cff"/><path d="M17.5 1.5h-4.2L11 8h4.2z" fill="#9fe6ff"/><circle cx="12" cy="15" r="6.8" fill="#bfe9ff" stroke="#5fc8ff" stroke-width="1.6"/><circle cx="12" cy="15" r="4" fill="none" stroke="#fff" stroke-width="1.2"/></svg>',
  '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="#f0b400"><path d="M9 21C4 18.5 2 13 4.5 6" fill="none" stroke="#c98a00" stroke-width="1.6" stroke-linecap="round"/><path d="M15 21c5-2.5 7-8 4.5-15" fill="none" stroke="#c98a00" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="3.6" cy="9" rx="1.4" ry="2.6" transform="rotate(-25 3.6 9)"/><ellipse cx="3.8" cy="14" rx="1.4" ry="2.6" transform="rotate(-50 3.8 14)"/><ellipse cx="6.6" cy="18.2" rx="1.4" ry="2.6" transform="rotate(-70 6.6 18.2)"/><ellipse cx="20.4" cy="9" rx="1.4" ry="2.6" transform="rotate(25 20.4 9)"/><ellipse cx="20.2" cy="14" rx="1.4" ry="2.6" transform="rotate(50 20.2 14)"/><ellipse cx="17.4" cy="18.2" rx="1.4" ry="2.6" transform="rotate(70 17.4 18.2)"/></svg>'];
+// The board stays locked until today's official run is done, then your row rises into its place.
+let lbReveal=false;
 function renderLB(){
+  const unlocked=!!LS.get(OFF),ol=$('lb');
+  $('lblock').hidden=unlocked;ol.hidden=!unlocked;
+  renderRows();
+  if(!unlocked){const n=rows.length;$('lbnote').textContent=n?n+' player'+(n>1?'s have':' has')+' played today.':'Nobody has played today yet.';return}
+  if(lbReveal&&ol.querySelector('li.me')){lbReveal=false;revealMe()}
+}
+function revealMe(){
+  // "side slam": the gap opens, your row slams in from the side with a flash, a small shake, confetti and a rank badge
+  const ol=$('lb'),me=ol.querySelector('li.me');if(!me||!me.animate)return;
+  const items=[...ol.children],idx=items.indexOf(me),h=me.offsetHeight+4,below=items.slice(idx+1),A=(el,f,o)=>el.animate(f,{fill:'none',...o});
+  ol.style.position='relative';me.style.position='relative';me.style.opacity='0';
+  const hold=below.map(li=>li.animate([{transform:'translateY('+(-h)+'px)'},{transform:'translateY('+(-h)+'px)'}],{duration:250,fill:'forwards'}));
+  setTimeout(()=>{
+    hold.forEach(a=>a.cancel());below.forEach(li=>A(li,[{transform:'translateY('+(-h)+'px)'},{transform:'none'}],{duration:300,easing:'ease-out'}));
+    setTimeout(()=>{
+      me.style.opacity='';
+      A(me,[{transform:'translateX(-120%) skewX(-18deg)',opacity:0},{transform:'translateX(6%) skewX(6deg)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.3,.9,.4,1)'}).onfinish=()=>{
+        const f=document.createElement('span');f.className='lbflash';me.append(f);A(f,[{opacity:.9},{opacity:0}],{duration:350}).onfinish=()=>f.remove();
+        A(ol,[{transform:'none'},{transform:'translate(-4px,2px)'},{transform:'translate(4px,-2px)'},{transform:'translate(-2px,1px)'},{transform:'none'}],{duration:260});
+        me.classList.add('rise');setTimeout(()=>me.classList.remove('rise'),2200);
+        const r=me.getBoundingClientRect(),o=ol.getBoundingClientRect(),cols=['#1ee8ff','#ffe14d','#ff5a8a','#ffffff'];
+        for(let k=0;k<26;k++){const p=document.createElement('i');p.className='lbburst';p.style.background=cols[k%4];p.style.left=(r.left-o.left+r.width*(.1+.8*Math.random()))+'px';p.style.top=(r.top-o.top+r.height/2)+'px';ol.append(p);
+          const a=Math.random()*6.283,d=30+Math.random()*60;A(p,[{transform:'none',opacity:1},{transform:'translate('+Math.cos(a)*d+'px,'+(Math.sin(a)*d-20)+'px) rotate('+Math.random()*360+'deg)',opacity:0}],{duration:700+Math.random()*400,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>p.remove()}
+        const b=document.createElement('span');b.className='lbrank';b.textContent='#'+(idx+1);me.append(b);
+        A(b,[{transform:'scale(.3)',opacity:0},{transform:'scale(1.15)',opacity:1,offset:.25},{transform:'scale(1)',opacity:1,offset:.4},{transform:'scale(1)',opacity:1,offset:.85},{transform:'translateY(-8px)',opacity:0}],{duration:1900}).onfinish=()=>b.remove();
+      };
+    },120);
+  },250);
+}
+function renderRows(){
   const ol=$('lb');ol.textContent='';
   rows.slice(0,25).forEach((r,i)=>{
     const li=document.createElement('li');if(r.pid==uid)li.className='me';
