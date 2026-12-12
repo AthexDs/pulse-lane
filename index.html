@@ -70,8 +70,8 @@ li .s{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 #hs.rainbow.mile{transform:scale(1.4)}
 #hs.rainbow span{background:linear-gradient(90deg,#ff3b3b,#ff9f1c,#ffe14d,#4dff88,#29d8ff,#5b6cff,#d14dff,#ff3b3b);background-size:400% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(255,255,255,.5));animation:rainbow 2.4s linear calc(var(--i)*-150ms) infinite}
 #hs.rainbow.mile span{animation:key .34s ease-out calc(var(--i)*70ms) both,rainbow 2.4s linear calc(var(--i)*-150ms) infinite}
-@keyframes rainbow{from{background-position:0 0}to{background-position:400% 0}}
-@media(prefers-reduced-motion:reduce){#hs.mile span,#spark i,#hs.rainbow span{animation:none}}
+@keyframes rainbow{from{background-position:0% 0}to{background-position:-133.333% 0}}
+@media(prefers-reduced-motion:reduce){#hs.mile span,#spark i{animation:none}}
 .lives{display:flex;gap:4px;margin-top:4px;min-height:0}
 .lives i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a0,#ffd34d 45%,#c99400);color:#13852f;font:800 14px/1 Outfit,sans-serif;font-style:normal;box-shadow:0 0 10px #78ffa0;animation:coin 1.6s ease-in-out infinite}
 @keyframes coin{50%{transform:translateY(-2px)}}
@@ -82,6 +82,24 @@ header{padding-top:52px}
 aside{border:2px solid #f4f2ea}
 .ov{border-top:0}
 .credit{margin:auto 0 0;padding-top:8px;font-size:13px;font-weight:600;color:var(--dim);text-align:left}
+li.p1,li.p2,li.p3,li.p4,li.p5{background:#232428}
+li.p1 .nm,li.p1 .s,li.p2 .nm,li.p2 .s,li.p3 .nm,li.p3 .s,li.p4 .nm,li.p4 .s,li.p5 .nm,li.p5 .s{-webkit-background-clip:text;background-clip:text;color:transparent}
+li.p1{font-size:20px;padding:10px 10px}
+li.p1 .nm,li.p1 .s{background-image:linear-gradient(90deg,#ff3b3b,#ff9f1c,#ffe14d,#4dff88,#29d8ff,#5b6cff,#d14dff,#ff3b3b);background-size:400% 100%;animation:rainbow 2.5s linear infinite;filter:drop-shadow(0 0 4px rgba(255,255,255,.35))}
+li.p2{font-size:18.5px}
+li.p2 .nm,li.p2 .s{background-image:linear-gradient(100deg,#2f8cff 25%,#9fe6ff 42%,#ffffff 50%,#9fe6ff 58%,#2f8cff 75%);background-size:300% 100%;animation:shine 2.6s linear infinite;filter:drop-shadow(0 0 5px #5fc8ff88)}
+li.p3{font-size:17.5px}
+li.p3 .nm,li.p3 .s{background-image:linear-gradient(100deg,#ffcf3f 35%,#fff8d6 50%,#ffcf3f 65%);background-size:300% 100%;animation:shine 2.6s linear .4s infinite;filter:drop-shadow(0 0 4px #ffb30088)}
+li.p4,li.p5{font-size:16.5px}
+li.p4 .nm,li.p4 .s{background-image:linear-gradient(100deg,#a9b1bb 30%,#f4f7fa 50%,#a9b1bb 70%);background-size:200% 100%}
+li.p5 .nm,li.p5 .s{background-image:linear-gradient(100deg,#b0683a 30%,#f2b483 50%,#b0683a 70%);background-size:200% 100%}
+li.p1 .r{color:#ffd34d}li.p2 .r{color:#9fe6ff}li.p3 .r{color:#ffcf3f}li.p4 .r{color:#d6dbe1}li.p5 .r{color:#d58a57}
+li.me.p1,li.me.p2,li.me.p3,li.me.p4,li.me.p5{background:#232428;box-shadow:inset 0 0 0 2px #f4f2ea}
+li.me.p1,li.me.p2,li.me.p3,li.me.p4,li.me.p5{color:var(--ink)}
+li.p1 .nm,li.p2 .nm,li.p3 .nm,li.p4 .nm,li.p5 .nm{font-weight:700}
+li .n .ic{display:inline-block;vertical-align:-3px;margin-right:6px}
+li .n .ic svg{display:block}
+@keyframes rainbow{from{background-position:0% 0}to{background-position:-133.333% 0}}
 </style>
 </head>
 <body>
@@ -929,12 +947,15 @@ let rows=[],postErr='';const ready=!!(CFG.url&&CFG.key);
 const api=(path,opt={})=>{const h={apikey:CFG.key,'Content-Type':'application/json',...(opt.headers||{})};if(/^eyJ/.test(CFG.key))h.Authorization='Bearer '+CFG.key;return fetch(CFG.url.trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'')+'/rest/v1/'+path,{...opt,headers:h})};
 const why=async r=>{let t='';try{t=await r.text()}catch(e){}let m=t;try{const j=JSON.parse(t);m=j.message||j.msg||j.error||t}catch(e){}return{msg:'HTTP '+r.status+' '+String(m).slice(0,140)}};
 function renderYou(){const off=JSON.parse(LS.get(OFF)||'null');$('youS').textContent=off?off.s.toLocaleString()+' · Lv '+off.l:'Not played yet'}
+const RANK_ICON=['<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 18.5h18L19.6 7.5l-4.6 4.2L12 4.5l-3 7.2-4.6-4.2z" fill="#ffd34d" stroke="#c98a00" stroke-width="1.2" stroke-linejoin="round"/><rect x="3" y="19" width="18" height="2.4" rx="1" fill="#e0a800"/><circle cx="12" cy="4" r="1.4" fill="#ff5a8a"/><circle cx="4.2" cy="7.3" r="1.2" fill="#4fd8ff"/><circle cx="19.8" cy="7.3" r="1.2" fill="#4fd8ff"/></svg>',
+ '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6.5 1.5h4.2l2.3 6.5H8.8z" fill="#2f8cff"/><path d="M17.5 1.5h-4.2L11 8h4.2z" fill="#9fe6ff"/><circle cx="12" cy="15" r="6.8" fill="#bfe9ff" stroke="#5fc8ff" stroke-width="1.6"/><circle cx="12" cy="15" r="4" fill="none" stroke="#fff" stroke-width="1.2"/></svg>',
+ '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="#f0b400"><path d="M9 21C4 18.5 2 13 4.5 6" fill="none" stroke="#c98a00" stroke-width="1.6" stroke-linecap="round"/><path d="M15 21c5-2.5 7-8 4.5-15" fill="none" stroke="#c98a00" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="3.6" cy="9" rx="1.4" ry="2.6" transform="rotate(-25 3.6 9)"/><ellipse cx="3.8" cy="14" rx="1.4" ry="2.6" transform="rotate(-50 3.8 14)"/><ellipse cx="6.6" cy="18.2" rx="1.4" ry="2.6" transform="rotate(-70 6.6 18.2)"/><ellipse cx="20.4" cy="9" rx="1.4" ry="2.6" transform="rotate(25 20.4 9)"/><ellipse cx="20.2" cy="14" rx="1.4" ry="2.6" transform="rotate(50 20.2 14)"/><ellipse cx="17.4" cy="18.2" rx="1.4" ry="2.6" transform="rotate(70 17.4 18.2)"/></svg>'];
 function renderLB(){
   const ol=$('lb');ol.textContent='';
   rows.slice(0,25).forEach((r,i)=>{
     const li=document.createElement('li');if(r.pid==uid)li.className='me';
     const a=document.createElement('span');a.className='r';a.textContent=i+1;
-    const b=document.createElement('span');b.className='n';b.textContent=r.name||'Anonymous';
+    const b=document.createElement('span');b.className='n';if(i<3){const ic=document.createElement('span');ic.className='ic';ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);if(i<5)li.classList.add('p'+(i+1));
     const c=document.createElement('span');c.className='s';c.textContent=Number(r.score).toLocaleString();
     li.append(a,b,c);ol.append(li);
   });
