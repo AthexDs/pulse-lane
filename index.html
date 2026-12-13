@@ -147,6 +147,44 @@ body{background-color:#3f4046;background-image:
 .goal b{color:var(--ink)}
 .goal .gl{margin:8px 0 0;display:grid;gap:6px}.goal .gl p{margin:0;padding-left:16px;position:relative}.goal .gl p::before{content:'';position:absolute;left:2px;top:.6em;width:6px;height:6px;border-radius:1px;background:var(--butter);transform:rotate(45deg)}
 .blocks i.lgrid{width:26px;height:14px;border-radius:2px;background:linear-gradient(90deg,#c9cfdb 0 4px,transparent 4px calc(100% - 4px),#c9cfdb calc(100% - 4px)),repeating-linear-gradient(180deg,transparent 0 2px,#ff3355 2px 4px,transparent 4px 5px);box-shadow:0 0 6px #ff335588}
+
+/* background v2: neon floor grid, equalizer, side glows and a denser field of falling game pieces */
+body{position:relative;background-color:#2e2f36;background-image:
+  radial-gradient(ellipse 50% 60% at 0% 50%,#ff3dd31a,transparent 70%),
+  radial-gradient(ellipse 50% 60% at 100% 40%,#1ee8ff1a,transparent 70%),
+  radial-gradient(ellipse at 50% -10%,#1ee8ff26,transparent 55%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='480' viewBox='0 0 360 480'%3E%3Cg stroke='%23fff' stroke-opacity='.07' stroke-width='2' fill='none'%3E%3Cpath d='M45 0v480M135 0v480M225 0v480M315 0v480'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-opacity='.04' stroke-width='1' stroke-dasharray='6 10'%3E%3Cpath d='M90 0v480M180 0v480M270 0v480'/%3E%3C/g%3E%3Cg fill-opacity='.13'%3E%3Crect x='16' y='30' width='58' height='18' rx='4' fill='%23ff5a4e'/%3E%3Crect x='196' y='70' width='148' height='18' rx='4' fill='%23b98cff'/%3E%3Crect x='106' y='150' width='58' height='80' rx='4' fill='%234fc3ff'/%3E%3Crect x='286' y='250' width='58' height='18' rx='4' fill='%23ff5a4e'/%3E%3Crect x='16' y='300' width='148' height='70' rx='4' fill='%23ff8fd8'/%3E%3Crect x='196' y='410' width='148' height='18' rx='4' fill='%23ffe66d'/%3E%3Crect x='106' y='440' width='58' height='18' rx='4' fill='%235fe0c0'/%3E%3C/g%3E%3Cg fill='%23c9cfdb' fill-opacity='.15'%3E%3Crect x='192' y='168' width='7' height='26' rx='2'/%3E%3Crect x='251' y='168' width='7' height='26' rx='2'/%3E%3C/g%3E%3Cg stroke='%23ff3355' stroke-opacity='.24' stroke-width='2.5'%3E%3Cpath d='M199 174h52M199 181h52M199 188h52'/%3E%3C/g%3E%3Cg fill='%238d96a8' fill-opacity='.15' stroke='%23ff2a2a' stroke-opacity='.3' stroke-width='2'%3E%3Crect x='290' y='330' width='50' height='50' rx='4'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.15'%3E%3Crect x='40' y='105' width='12' height='12' transform='rotate(45 46 111)'/%3E%3Crect x='265' y='130' width='12' height='12' transform='rotate(45 271 136)'/%3E%3Crect x='220' y='300' width='12' height='12' transform='rotate(45 226 306)'/%3E%3Crect x='130' y='380' width='12' height='12' transform='rotate(45 136 386)'/%3E%3C/g%3E%3Cg fill='%23ff2a2a' fill-opacity='.18'%3E%3Cpath d='M315 200l14 24h-28z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:auto,auto,auto,360px 480px;background-repeat:no-repeat,no-repeat,no-repeat,repeat;background-attachment:fixed;animation:bgfall2 48s linear infinite}
+@keyframes bgfall2{from{background-position:0 0,0 0,0 0,0 0}to{background-position:0 0,0 0,0 0,0 480px}}
+body::before{content:"";position:fixed;left:-50%;right:-50%;bottom:0;height:52vh;z-index:0;pointer-events:none;
+  background-image:linear-gradient(#ff3dd399 2px,transparent 2px),linear-gradient(90deg,#1ee8ff88 2px,transparent 2px);background-size:90px 70px;
+  transform:perspective(360px) rotateX(58deg);transform-origin:50% 100%;
+  -webkit-mask-image:linear-gradient(to top,#000 20%,transparent 95%);mask-image:linear-gradient(to top,#000 20%,transparent 95%);animation:floor 3s linear infinite}
+@keyframes floor{from{background-position:0 0,0 0}to{background-position:0 70px,0 0}}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:120px;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='840' height='120' viewBox='0 0 840 120'%3E%3Cg fill='%231ee8ff' fill-opacity='.16'%3E%3Crect x='0' y='102' width='9' height='18' rx='2'/%3E%3Crect x='14' y='84' width='9' height='36' rx='2'/%3E%3Crect x='28' y='54' width='9' height='66' rx='2'/%3E%3Crect x='42' y='63' width='9' height='57' rx='2'/%3E%3Crect x='56' y='43' width='9' height='77' rx='2'/%3E%3Crect x='70' y='55' width='9' height='65' rx='2'/%3E%3Crect x='84' y='76' width='9' height='44' rx='2'/%3E%3Crect x='98' y='81' width='9' height='39' rx='2'/%3E%3Crect x='112' y='98' width='9' height='22' rx='2'/%3E%3Crect x='126' y='98' width='9' height='22' rx='2'/%3E%3Crect x='140' y='96' width='9' height='24' rx='2'/%3E%3Crect x='154' y='97' width='9' height='23' rx='2'/%3E%3Crect x='168' y='102' width='9' height='18' rx='2'/%3E%3Crect x='182' y='93' width='9' height='27' rx='2'/%3E%3Crect x='196' y='91' width='9' height='29' rx='2'/%3E%3Crect x='210' y='89' width='9' height='31' rx='2'/%3E%3Crect x='224' y='90' width='9' height='30' rx='2'/%3E%3Crect x='238' y='102' width='9' height='18' rx='2'/%3E%3Crect x='252' y='84' width='9' height='36' rx='2'/%3E%3Crect x='266' y='69' width='9' height='51' rx='2'/%3E%3Crect x='280' y='34' width='9' height='86' rx='2'/%3E%3Crect x='294' y='59' width='9' height='61' rx='2'/%3E%3Crect x='308' y='25' width='9' height='95' rx='2'/%3E%3Crect x='322' y='57' width='9' height='63' rx='2'/%3E%3Crect x='336' y='76' width='9' height='44' rx='2'/%3E%3Crect x='350' y='94' width='9' height='26' rx='2'/%3E%3Crect x='364' y='91' width='9' height='29' rx='2'/%3E%3Crect x='378' y='62' width='9' height='58' rx='2'/%3E%3Crect x='392' y='65' width='9' height='55' rx='2'/%3E%3Crect x='406' y='47' width='9' height='73' rx='2'/%3E%3Crect x='420' y='49' width='9' height='71' rx='2'/%3E%3Crect x='434' y='68' width='9' height='52' rx='2'/%3E%3Crect x='448' y='78' width='9' height='42' rx='2'/%3E%3Crect x='462' y='96' width='9' height='24' rx='2'/%3E%3Crect x='476' y='102' width='9' height='18' rx='2'/%3E%3Crect x='490' y='99' width='9' height='21' rx='2'/%3E%3Crect x='504' y='101' width='9' height='19' rx='2'/%3E%3Crect x='518' y='97' width='9' height='23' rx='2'/%3E%3Crect x='532' y='89' width='9' height='31' rx='2'/%3E%3Crect x='546' y='79' width='9' height='41' rx='2'/%3E%3Crect x='560' y='78' width='9' height='42' rx='2'/%3E%3Crect x='574' y='85' width='9' height='35' rx='2'/%3E%3Crect x='588' y='93' width='9' height='27' rx='2'/%3E%3Crect x='602' y='91' width='9' height='29' rx='2'/%3E%3Crect x='616' y='77' width='9' height='43' rx='2'/%3E%3Crect x='630' y='50' width='9' height='70' rx='2'/%3E%3Crect x='644' y='39' width='9' height='81' rx='2'/%3E%3Crect x='658' y='20' width='9' height='100' rx='2'/%3E%3Crect x='672' y='34' width='9' height='86' rx='2'/%3E%3Crect x='686' y='64' width='9' height='56' rx='2'/%3E%3Crect x='700' y='73' width='9' height='47' rx='2'/%3E%3Crect x='714' y='102' width='9' height='18' rx='2'/%3E%3Crect x='728' y='81' width='9' height='39' rx='2'/%3E%3Crect x='742' y='58' width='9' height='62' rx='2'/%3E%3Crect x='756' y='68' width='9' height='52' rx='2'/%3E%3Crect x='770' y='59' width='9' height='61' rx='2'/%3E%3Crect x='784' y='78' width='9' height='42' rx='2'/%3E%3Crect x='798' y='77' width='9' height='43' rx='2'/%3E%3Crect x='812' y='90' width='9' height='30' rx='2'/%3E%3Crect x='826' y='100' width='9' height='20' rx='2'/%3E%3C/g%3E%3C/svg%3E");background-size:840px 120px;background-repeat:repeat-x;animation:eqpulse 1.2s ease-in-out infinite alternate;transform-origin:bottom}
+@keyframes eqpulse{from{transform:scaleY(.75);opacity:.7}to{transform:scaleY(1);opacity:1}}
+header,main{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){body,body::before,body::after{animation:none}}
+.blocks i.piston{width:24px;height:13px;background:radial-gradient(circle at 4px 4px,#d4d9e3 1.4px,transparent 1.8px),radial-gradient(circle at 20px 4px,#d4d9e3 1.4px,transparent 1.8px),radial-gradient(circle at 4px 9px,#d4d9e3 1.4px,transparent 1.8px),radial-gradient(circle at 20px 9px,#d4d9e3 1.4px,transparent 1.8px),linear-gradient(90deg,transparent 11px,#0008 11px 13px,transparent 13px),#ff9f1c}
+/* three-column layout: blocks + goal | game | leaderboard, centered */
+header{max-width:1460px;margin:0 auto;justify-content:center}
+main{grid-template-columns:clamp(270px,24vw,370px) clamp(380px,40vw,600px) clamp(250px,22vw,340px);grid-template-areas:"l g r";justify-content:center;align-items:start;max-width:1460px;margin:0 auto}
+main>.cab{grid-area:g}
+main>.side-l{grid-area:l}
+main>.side-r{grid-area:r}
+main>aside{height:min(88vh,960px);min-height:520px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
+.side-l{gap:12px}
+main>aside>*{flex-shrink:0}
+.side-l .blocks{font-size:14px}
+.side-l .blocks>div>span{min-height:34px;padding:4px 10px}
+.side-l .blocks .bh>span{min-height:28px}
+.side-l .goal{font-size:13px;line-height:1.5}
+.side-r #lb{flex:1 1 auto}
+.side-r h3{font-size:clamp(17px,1.35vw,22px);white-space:nowrap}
+.side-r .you{font-size:14px;gap:8px}.side-r .you>span{white-space:nowrap}
+.side-r .credit{margin-top:auto}
+@media(max-width:1180px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"g g" "l r";max-width:780px}main>aside{height:auto;min-height:0;overflow:visible}}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"g" "l" "r"}}
 </style>
 </head>
 <body>
@@ -163,7 +201,7 @@ body{background-color:#3f4046;background-image:
       <div><label for="nick">Your leaderboard name</label><input id="nick" maxlength="16" placeholder="e.g. BeatBandit" autocomplete="nickname"></div>
       <button id="go">Play today's song</button>
       <div class="ctl"><span><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> Move</span><span><kbd>Space</kbd> Use meter</span></div>
-      <div class="mtr"><b>Meter:</b> grab 10 cubes to fill a charge, then press Space for a random power-up. You never know which one you'll get:<div class="mtl"><span><b>Double Points</b>: 2× points for 15 s</span><span><b>Shield</b>: takes one hit for you, lasts 30 s</span><span><b>Boost</b>: +500 and a 3 s rocket ride ahead</span><span><b>Laser</b> (level 11+): blasts every block on screen for points</span></div></div>
+      <div class="mtr"><b>Meter:</b> grab 10 cubes to fill a charge, then press Space for a random power-up. You never know which one you'll get:<div class="mtl"><span><b>Double Points</b>: 2× points for 15 s</span><span><b>Shield</b>: takes one hit for you, lasts 30 s</span><span><b>Boost</b>: +500 and a 3 s rocket ride ahead</span><span><b>Laser</b> (level 11+): blasts every block on screen for points</span><span><b>Magnet</b> (level 11+): pulls nearby cubes to you for 10 s</span><span><b>Drill</b> (level 21+): press W or ↑ to fire it up your lane, +500 per block it breaks</span></div></div>
     </div>
     <div class="ov" id="over" hidden>
       <span class="tag" id="otag">Official daily score</span>
@@ -173,12 +211,12 @@ body{background-color:#3f4046;background-image:
       <div class="copied" id="copied" aria-live="polite"></div>
     </div>
   </div>
-  <aside>
+  <aside class="side-l" aria-label="Blocks and how to play">
     <h3>The blocks</h3>
     <div class="blocks" role="table" aria-label="Blocks and the level they first appear">
       <div class="bh" role="row"><span role="columnheader"></span><span role="columnheader">Block</span><span role="columnheader">Appears</span></div>
-      <div class="br" role="row"><span class="ic" role="cell"><i id="lgR"></i></span><span role="cell">Regular block</span><span class="lv" role="cell">Level 1+</span></div>
       <div class="br" role="row"><span class="ic" role="cell"><i id="lgG" class="cube"></i></span><span role="cell">Collectable cube</span><span class="lv" role="cell">Level 1+</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><i id="lgR"></i></span><span role="cell">Regular block</span><span class="lv" role="cell">Level 1+</span></div>
       <div class="br" role="row"><span class="ic" role="cell"><i id="lgW" class="wide"></i></span><span role="cell">Wide block</span><span class="lv" role="cell">Level 6+</span></div>
       <div class="br" role="row"><span class="ic" role="cell"><i id="lgL" class="long"></i></span><span role="cell">Long block</span><span class="lv" role="cell">Level 16+</span></div>
       <div class="br" role="row"><span class="ic" role="cell"><i id="lgS" class="sq"></i></span><span role="cell">Square block</span><span class="lv" role="cell">Level 21+</span></div>
@@ -186,6 +224,7 @@ body{background-color:#3f4046;background-image:
       <div class="br" role="row"><span class="ic" role="cell"><i id="lgT" class="tri"></i></span><span role="cell">Barrier</span><span class="lv" role="cell">Level 31+</span></div>
       <div class="br" role="row"><span class="ic" role="cell"><i class="smash"></i></span><span role="cell">Lane Smasher</span><span class="lv" role="cell">Level 36+</span></div>
       <div class="br" role="row"><span class="ic" role="cell"><i class="lgrid"></i></span><span role="cell">Laser Grid</span><span class="lv" role="cell">Level 41+</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><i class="piston"></i></span><span role="cell">Piston Blocker</span><span class="lv" role="cell">Level 46+</span></div>
       <div class="br boss" role="row"><span class="ic" role="cell"><i class="bossic"></i></span><span role="cell">Boss fight</span><span class="lv" role="cell">Level 51</span></div>
     </div>
     <div class="goal">
@@ -195,8 +234,12 @@ body{background-color:#3f4046;background-image:
         <p><b>The meter</b> at the bottom holds two charges. Every 10 cubes you pick up fills one charge; press Space or tap the meter to spend it on a random power-up.</p>
         <p>Long blocks hold their lane until they pass, and Lane Smashers count down 3, 2, 1 before they slam.</p>
         <p><b>Laser Grids</b> switch on or off halfway down. Only a grid that is on when it reaches you blocks you; one that powers down is safe to pass.</p>
+        <p><b>The Drill</b> (level 21+) breaks every block in its lane for +500 each, but shatters on Lane Smashers, Laser Grids and Barriers.</p>
+        <p><b>Piston Blockers</b> fall in a middle lane, then shake, flash and fire out to one side halfway down, landing as wide as a wide block. Watch both sides: it can fire left or right.</p>
       </div>
     </div>
+  </aside>
+  <aside class="side-r" aria-label="Leaderboard">
     <h3>Today's group board</h3>
     <div class="you" id="you"><span>Your official score</span><span id="youS">Not played yet</span></div>
     <div id="lblock" class="locked"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" fill="#1ee8ff"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="#1ee8ff" stroke-width="2.2"/><circle cx="12" cy="15.5" r="1.6" fill="#111113"/></svg><b>Board locked</b><span>Finish today's run to see where you rank.</span></div>
@@ -244,7 +287,7 @@ $('sinfo').textContent='starts at '+song.bpm+' bpm · '+NOTE[song.root%12]+' '+s
 // ---- Tempo and level timeline ----
 // Every level is 3% faster than the last playable one. Levels 10, 20, 30… are 10-second breaks
 // with no blocks; after a break the tempo carries on, but level lengths start over (4, 5, 6… bars).
-const NL=4,BOSS_L=50,SPECIAL_L=51,TRI_L=30,SMASH_L=35,SMASH2_L=45,SMASH_WARN=3,SMASH_FALL=.16,CHOICE_L=19,LASER_L=10,BIG_L=5,LONG_L=15,SQ_L=20,STEALTH_L=25,GRID_L=40,BREAK_S=10,BUILD_S=3,METER_MAX=20;
+const NL=4,BOSS_L=50,SPECIAL_L=51,TRI_L=30,SMASH_L=35,SMASH2_L=45,SMASH_WARN=3,SMASH_FALL=.11,CHOICE_L=19,LASER_L=10,BIG_L=5,LONG_L=15,SQ_L=20,STEALTH_L=25,GRID_L=40,PISTON_L=45,BREAK_S=10,BUILD_S=3,METER_MAX=20;
 const isBreak=L=>L>=0&&((L+1)%10==0||L==SPECIAL_L);
 const cyc=L=>Math.floor(Math.max(0,L)/10);
 const playIdx=L=>L-Math.floor((L+1)/10);
@@ -310,7 +353,7 @@ function genBar(b){
     let smash=null;
     if(L>=SMASH_L&&!longOn&&!triOpts.length&&r()<.06&&t-SMASH_WARN>=barStart(lvlStart[L])+.2){
       const act=gSmash.filter(g=>g.t1>t-SMASH_WARN-.6),c=fp.filter(x=>!act.some(g=>g.lane==x));
-      if(act.length<(L>=SMASH2_L?2:1)&&c.length){const dur=Math.max(2,Math.ceil(.42/stepLen(b)));smash={lane:c[0],w:1,k:'smash',dur,t1:stepTime(abs+dur)}}
+      if(act.length<(L>=SMASH2_L?2:1)&&c.length){const dur=Math.max(2,Math.ceil(.28/stepLen(b)));smash={lane:c[0],w:1,k:'smash',dur,t1:stepTime(abs+dur)}}
     }
     if(smash)ps.push(smash);
     else if(triOpts.length){ps.push({lane:triOpts[Math.floor(r()*triOpts.length)],w:3,k:'tri'})}
@@ -347,6 +390,7 @@ function genBar(b){
     if(!ps.length)continue;
     // from level 41: Laser Grids. Some single and wide blocks become grids that start OFF and switch ON halfway down (they block you)
     const rgd=rng(SEED+b*7919+abs*13+7);
+    if(L>=PISTON_L)for(const q of ps)if(q.k=='wide'&&rgd()<.35){const opts=[];if(q.lane+1<=2&&q.lane+1>=1)opts.push([q.lane+1,-1]);if(q.lane>=1&&q.lane<=2)opts.push([q.lane,1]);if(opts.length){const [pb,pd]=opts[Math.floor(rgd()*opts.length)];q.k='piston';q.pb=pb;q.pd=pd}}
     if(L>=GRID_L)for(const q of ps)if(((q.k=='reg'&&!q.st)||q.k=='wide')&&rgd()<.22){q.k='grid';q.g=1}
     for(const q of ps)if(q.k=='smash')gSmash.push({lane:q.lane,t1:q.t1});
     // Tapping can jump straight to any lane, so treat every lane that is clear right now as a place
@@ -617,6 +661,7 @@ function playStep(i,t){
     else if(q.k=='wide'){syn(t,m,SL*3,.045);syn(t,n2,SL*3,.04)}
     else if(q.k=='tri'){for(let j=0;j<3;j++)syn(t,root+24+LN[q.lane+j],SL*3,.035)}
     else if(q.k=='smash'){}
+    else if(q.k=='piston'){syn(t,m,SL*3,.045);syn(t,n2,SL*3,.04)}
     else if(q.k=='grid'){if(q.g){syn(t,m,SL*3,.05);if(q.w>1)syn(t,n2,SL*3,.04)}}
     else if(q.k=='sq'){syn(t,m,hold,.045);syn(t,n2,hold,.04)}
     else syn(t,m,hold,.055);
@@ -629,7 +674,7 @@ function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.client
 const ro=new ResizeObserver(size);ro.observe(cv);
 let st='idle',t0=0,nextT=0,stepI=0,timer=0,lane=1,laneX=1,score=0,dodged=0,lvl=0,obs=[],genTo=0,parts=[],deadAt=0,official=false,shownL=0,flashAt=-9;
 const BASE_APPR=1.95;
-const PTS={reg:10,wide:15,long:20,sq:25,tri:20,smash:30,grid:20};
+const PTS={reg:10,wide:15,long:20,sq:25,tri:20,smash:30,grid:20,piston:25};
 const held=k=>k=='long'||k=='sq'||k=='smash';
 let gems=[],meter=0,meterFlash=-9;
 // Score milestones: every 50,000 the digits turn gold; every 100,000 they turn blue diamond with sparkles.
@@ -654,6 +699,8 @@ function checkMile(){
   if(ac){const t=ac.currentTime,n=hs.children.length,up=[0,2,4,7,9,12,14,16,19,21,24];for(let i=0;i<n;i++)keys(t+i*.07,song.root+24+up[i%up.length]+(dia?0:-3),.6,.06,false)}
 }
 // ---- Power-ups: spend 10 meter for a random one ----
+const DRILL_L=20,DRILL_HOLD=15000,DRILL_CD=30000,DRILL_PTS=500;let drill=null,drillNext=-1e9;
+const MAGNET_MS=10000,MAGNET_CD=30000,MAG_FLY=220,MAG_REACH=.55;let magnetEnd=-1e9,magHum=null;
 const CHARGE=10,GEM_WIN=.13,DOUBLE_MS=15000,SHIELD_MS=30000,BOOST_MS=3000,INV_SHIELD=2000,INV_BOOST=1500;
 // Power-ups stack: different ones run together, a repeat refreshes its timer, Boost pauses the others'
 // countdowns, and Boost during Boost carries you further.
@@ -679,6 +726,99 @@ function fitText(txt,x,y,size,fam,maxW){
   cx.font=fam.replace('#',size*maxW/w);cx.fillText(txt,x,y);
 }
 function say(txt,where,color){banner={txt,where,color,at:performance.now()}}
+// ---- Magnet power-up ----
+function collectGem(gm,dbl){gm.done=2;const g=GEM_PTS*(dbl?2:1);score+=g;pop('+'+g,dbl?[79,216,255]:pal.pl.slice());
+  if(meter<METER_MAX){meter++;if(meter==METER_MAX)meterFlash=performance.now()}chime();
+  for(let i=0;i<12;i++){const a=Math.random()*6.28,v=60+Math.random()*140;parts.push({x:laneCenter(lane),y:H*.82,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,l:.7,c:[150,200,255]})}}
+function magTick(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(700,t);o.frequency.exponentialRampToValueAtTime(1500,t+.12);o.connect(env(t,.025,.005,.12,fx));o.start(t);o.stop(t+.16)}
+// a quiet low hum with a slow filter sweep and a gentle warble
+function magOn(){if(!ac||magHum)return;const t=ac.currentTime,g=ac.createGain(),fl=ac.createBiquadFilter(),lfo=ac.createOscillator(),lg=ac.createGain(),wob=ac.createOscillator(),wg=ac.createGain();
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.03,t+.4);g.connect(fx);
+  fl.type='bandpass';fl.Q.value=6;fl.frequency.value=520;fl.connect(g);lfo.frequency.value=.7;lg.gain.value=320;lfo.connect(lg);lg.connect(fl.frequency);
+  wob.frequency.value=5.5;wg.gain.value=6;wob.connect(wg);
+  const os=[[110,'sawtooth'],[110.8,'sawtooth'],[165,'triangle'],[55,'sine']].map(([f,ty])=>{const o=ac.createOscillator();o.type=ty;o.frequency.value=f;wg.connect(o.detune);o.connect(fl);o.start(t);return o});
+  lfo.start(t);wob.start(t);magHum={g,os:[...os,lfo,wob]}}
+function magOff(){if(!magHum||!ac){magHum=null;return}const t=ac.currentTime;magHum.g.gain.cancelScheduledValues(t);magHum.g.gain.setTargetAtTime(0,t,.08);magHum.os.forEach(o=>o.stop(t+.5));magHum=null}
+function drawMagnet(px,py,sz,nowMs,lw){
+  const left=pws.magnet.until-nowMs,fade=left<2000&&Math.floor(nowMs/120)%2==0?.45:1,hitY=H*.82,ly=hitY+lw*.42;
+  cx.save();cx.lineWidth=2;
+  // wavy rings rolling outward from the character
+  for(let i=0;i<3;i++){const ph=((nowMs/900)+i/3)%1,r=sz*(.75+1.5*ph),a=(1-ph)*.75*fade;
+    cx.strokeStyle=i%2?`rgba(170,120,255,${a})`:`rgba(110,210,255,${a})`;cx.beginPath();
+    for(let k=0;k<=48;k++){const an=k/48*Math.PI*2,rr2=r+Math.sin(an*8+nowMs/110+i)*3*(1-ph);const x=px+Math.cos(an)*rr2,y=py+Math.sin(an)*rr2*.92;k?cx.lineTo(x,y):cx.moveTo(x,y)}
+    cx.stroke()}
+  // the line the character stands on pulses, with ripples running outward from the character
+  const x0=laneCenter(0)-lw/2,x1=laneCenter(NL-1)+lw/2,pul=.5+.5*Math.sin(nowMs/140);
+  cx.shadowColor='#6ed2ff';cx.shadowBlur=10*pul;cx.fillStyle=`rgba(110,210,255,${(.25+.35*pul)*fade})`;cx.fillRect(x0,ly-.5,x1-x0,4);cx.shadowBlur=0;
+  for(let j=0;j<3;j++){const ph=((nowMs/700)+j/3)%1,d=ph*(x1-x0)*.6,a=(1-ph)*.9*fade;cx.fillStyle=`rgba(200,235,255,${a})`;
+    for(const sx of [px-d,px+d])if(sx>x0&&sx<x1)cx.fillRect(sx-10,ly-1,20,6)}
+  cx.restore();
+}
+// ---- Drill power-up: held under the player for up to 15 s; W / ↑ fires it up the lane ----
+// It breaks every block it touches (+500 each) until it leaves the screen, but shatters on a
+// Lane Smasher, a Laser Grid or a Barrier, which are left untouched.
+const DRILL_SPEED=1.9; // screen heights per second
+const drillProof=o=>o.k=='smash'||o.k=='grid'||o.k=='tri';
+function launchDrill(){if(st!='play'||!pws.drill||frozen)return;const now=performance.now();delete pws.drill;
+  drill={lane,y:H*.82-laneW()*.3,start:now,spin:0};drillNext=now+DRILL_CD;drillSfx()}
+function drillSfx(){if(!ac)return;const t=ac.currentTime;noise(t,'bandpass',600,.18,.45,5000,fx);
+  const o=ac.createOscillator(),f=ac.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(90,t);o.frequency.linearRampToValueAtTime(240,t+.5);f.type='bandpass';f.frequency.value=900;f.Q.value=2;
+  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=38;lg.gain.value=40;lfo.connect(lg);lg.connect(o.frequency);o.connect(f);f.connect(env(t,.06,.01,.55,fx));o.start(t);o.stop(t+.6);lfo.start(t);lfo.stop(t+.6)}
+function crunchSfx(){if(!ac)return;const t=ac.currentTime;noise(t,'bandpass',1400,.22,.12,300,fx);noise(t,'lowpass',500,.18,.15,null,fx)}
+function clankSfx(){if(!ac)return;const t=ac.currentTime;for(const f of [1800,2470,3120]){const o=ac.createOscillator();o.type='triangle';o.frequency.value=f;o.connect(env(t,.05,.001,.35,fx));o.start(t);o.stop(t+.4)}noise(t,'highpass',3000,.15,.1,null,fx)}
+function updateDrill(vt,dt,nowMs){
+  const d=drill,lw=laneW(),sp=lw+gapW(),hitY=H*.82,BH=lw*.55,cxl=laneCenter(d.lane);
+  d.y-=DRILL_SPEED*H*dt;d.spin+=dt;
+  if(d.y<-lw){drill=null;return}
+  const tip=d.y-lw*.35,dbl=!!pws.double;
+  for(const o of obs){
+    if(o.done||o.br)continue;
+    if(!(d.lane>=o.lane&&d.lane<o.lane+o.w))continue;
+    let top,bot;
+    if(o.k=='smash'){if(vt<o.t-SMASH_FALL||vt>o.t1+.05)continue;bot=hitY+BH;top=hitY-BH*1.2}
+    else{const p=1-(o.t-vt)/o.a;if(p<0)continue;bot=p*hitY+BH/2;top=(held(o.k)?(1-(o.t1-vt)/o.a)*hitY:p*hitY)-BH/2;if(o.k=='grid'&&o.g==0&&p>=GRID_SW)continue}
+    if(tip>bot||d.y+lw*.2<top)continue;
+    if(drillProof(o)){ // the drill shatters; the blocker is unharmed
+      for(let i=0;i<22;i++){const a=Math.random()*6.28,v=80+Math.random()*220;parts.push({x:cxl,y:tip,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.6,c:[230,190,90]})}
+      clankSfx();pop('Drill broke!',[255,200,90]);drill=null;return}
+    o.done=1;o.br=1;const v=DRILL_PTS*(dbl?2:1);score+=v;pop('+'+v,[255,200,90]);crunchSfx();
+    const x=laneCenter(o.lane)-lw*.46,bw=lw*.92+(o.w-1)*sp,c=o.st?pal.ghost:(pal[o.k]||[255,159,28]);
+    for(let i=0;i<16;i++){const a=Math.random()*6.28,s2=80+Math.random()*240;parts.push({x:x+Math.random()*bw,y:Math.max(top,Math.min(bot,tip)),vx:Math.cos(a)*s2,vy:Math.sin(a)*s2-100,l:.8,c:c.slice()})}
+  }
+}
+function drawDrillBit(x,y,s,spin,glow){ // a steel cone pointing up with spinning gold stripes
+  cx.save();cx.translate(x,y);
+  if(glow){cx.shadowColor='#ffcf5a';cx.shadowBlur=14}
+  const g=cx.createLinearGradient(-s*.4,0,s*.4,0);g.addColorStop(0,'#6b7280');g.addColorStop(.5,'#e5e9f0');g.addColorStop(1,'#5b6170');
+  cx.fillStyle=g;cx.beginPath();cx.moveTo(0,-s*.75);cx.lineTo(s*.38,s*.15);cx.lineTo(-s*.38,s*.15);cx.closePath();cx.fill();cx.shadowBlur=0;
+  cx.save();cx.clip();cx.strokeStyle='#ffb52e';cx.lineWidth=Math.max(2,s*.08);
+  for(let i=-3;i<6;i++){const yy=-s*.75+((i*.22+spin*2.6)%1.2+1.2)%1.2*s;cx.beginPath();cx.moveTo(-s*.45,yy+s*.12);cx.lineTo(s*.45,yy-s*.12);cx.stroke()}
+  cx.restore();
+  cx.fillStyle='#3a3f4b';cx.fillRect(-s*.3,s*.15,s*.6,s*.22);cx.fillStyle='#ffb52e';cx.fillRect(-s*.3,s*.22,s*.6,s*.06);
+  cx.restore()}
+function drawDrills(px,sz,nowMs,lw){
+  const hitY=H*.82,ly=hitY+lw*.42;
+  if(pws.drill){ // held: the drill sits under the character, with a hint below the line
+    const left=pws.drill.until-nowMs,blink=left<3000&&Math.floor(nowMs/150)%2==0;
+    if(!blink)drawDrillBit(px,ly+lw*.26,lw*.32,nowMs/1000*.3,true);
+    cx.save();cx.textAlign='center';cx.font='700 '+Math.max(10,Math.min(13,lw*.17))+'px Outfit,sans-serif';cx.fillStyle='rgba(255,215,130,.95)';
+    const fs2=Math.max(10,Math.min(13,lw*.17)),ty=ly+lw*.64,kh=fs2+8,kw=kh+2;
+    // key caps drawn like the start screen's keys: [W] or [↑] Launch drill · 12s
+    const parts2=[['key','W'],['txt','   or   '],['key','up'],['txt','  Launch drill · '+Math.ceil(left/1000)+'s']];
+    let tot=0;for(const [k2,v] of parts2)tot+=k2=='key'?kw:cx.measureText(v).width;let x=W/2-tot/2;cx.textAlign='left';cx.textBaseline='middle';
+    for(const [k2,v] of parts2){
+      if(k2=='key'){const y0=ty-kh/2-1,gc='rgba(255,215,130,.95)';cx.strokeStyle=gc;cx.lineWidth=1.3;rr(x+.5,y0+.5,kw-1,kh-1,5);cx.stroke();
+        cx.fillStyle=gc;
+        if(v=='up'){const ax=x+kw/2,ay=y0+kh/2-1,s=fs2*.42;cx.beginPath();cx.moveTo(ax,ay-s);cx.lineTo(ax+s*.8,ay);cx.lineTo(ax+s*.3,ay);cx.lineTo(ax+s*.3,ay+s);cx.lineTo(ax-s*.3,ay+s);cx.lineTo(ax-s*.3,ay);cx.lineTo(ax-s*.8,ay);cx.closePath();cx.fill()}
+        else{cx.textAlign='center';cx.fillText(v,x+kw/2,y0+kh/2-1);cx.textAlign='left'}
+        x+=kw}
+      else{cx.fillStyle='rgba(255,215,130,.95)';cx.fillText(v,x,ty);x+=cx.measureText(v).width}}
+    cx.restore()}
+  if(drill){const x=laneCenter(drill.lane);
+    for(let i=0;i<2;i++)parts.push({x:x+(Math.random()-.5)*lw*.3,y:drill.y+lw*.3,vx:(Math.random()-.5)*60,vy:120+Math.random()*120,l:.35,c:[255,190,90]});
+    cx.save();cx.globalAlpha=.25;cx.fillStyle='#ffcf5a';cx.fillRect(x-lw*.08,drill.y,lw*.16,hitY-drill.y);cx.restore();
+    drawDrillBit(x,drill.y,lw*.6,drill.spin,true)}
+}
 function usePower(){
   if(st!='play')return;
   if(boss&&boss.intro)return;
@@ -686,8 +826,14 @@ function usePower(){
   if(frozen)return;
   const now=performance.now(),pool=boss?['shield']:['double','shield','boost'];
   if(lvl>=LASER_L&&now-lastLaser>=(boss?BOSS_LASER_CD:LASER_CD)&&!laser)pool.push('laser');
+  // Magnet: from level 11, 10 s long, then 30 s before it can come up again
+  if(!boss&&lvl>=LASER_L&&!pws.magnet&&now-magnetEnd>=MAGNET_CD)pool.push('magnet');
+  // Drill: from level 21, only one at a time, and 30 s after the last one was fired or ran out
+  if(!boss&&lvl>=DRILL_L&&!pws.drill&&!drill&&now>=drillNext)pool.push('drill');
   meter-=CHARGE;const k=pool[Math.floor(Math.random()*pool.length)];
   if(k=='laser')fireLaser(now);
+  if(k=='drill'){pws.drill={until:now+DRILL_HOLD};say('Drill!','top',[255,200,90]);powerSfx(0)}
+  if(k=='magnet'){pws.magnet={until:now+MAGNET_MS};magnetEnd=now+MAGNET_MS;say('Magnet','top',[150,200,255]);powerSfx(1)}
   if(k=='double'){const again=!!pws.double;pws.double={until:now+DOUBLE_MS};say(again?'Double Points refreshed':'Double Points','top',[79,216,255]);powerSfx(0)}
   if(k=='shield'){const again=!!pws.shield;pws.shield={until:now+SHIELD_MS};say(again?'Shield refreshed':'Shield','top',[255,255,255]);powerSfx(1)}
   if(k=='boost'){
@@ -726,7 +872,7 @@ function sched(){
   const horizon=vnow()+SMASH_WARN+.6;
   while(barStart(genTo)<horizon){
     const B=bar(genTo),L=Math.max(0,B.L);
-    for(const o of B.obs){const t=stepTime(genTo*16+o.s);for(const q of o.ps){const a=BASE_APPR/rate(L);let t1=q.t1??t;if(q.k=='sq'){const lw=laneW(),bw=lw*.92+lw+gapW();t1=Math.min(t1,t+Math.max(0,bw-lw*.55)/(H*.82)*a)}obs.push({t,t1,lane:q.lane,w:q.w,k:q.k,st:q.st,g:q.g,L,a,done:0})}}
+    for(const o of B.obs){const t=stepTime(genTo*16+o.s);for(const q of o.ps){const a=BASE_APPR/rate(L);let t1=q.t1??t;if(q.k=='sq'){const lw=laneW(),bw=lw*.92+lw+gapW();t1=Math.min(t1,t+Math.max(0,bw-lw*.55)/(H*.82)*a)}obs.push({t,t1,lane:q.lane,w:q.w,k:q.k,st:q.st,g:q.g,pb:q.pb,pd:q.pd,L,a,done:0})}}
     if(B.choice){const t=stepTime(genTo*16+B.choice.s),g={taken:0},until=breakEnd(L)-.25;if(B.choice.meter>=0)specials.push({t,until,lane:B.choice.meter,k:'meter',g,a:BASE_APPR/rate(L),done:0});specials.push({t,until,lane:B.choice.life,k:'life',g,a:BASE_APPR/rate(L),done:0})}
     for(const gm of B.gems)gems.push({t:stepTime(genTo*16+gm.s),lane:gm.lane,a:BASE_APPR/rate(L),done:0});
     genTo++;
@@ -737,7 +883,7 @@ function start(){try{$("cab").scrollIntoView({block:"nearest",behavior:"smooth"}
   if(!ac)initAudio();ac.resume();
   master.gain.cancelScheduledValues(ac.currentTime);master.gain.setValueAtTime(.75,ac.currentTime);
   official=!LS.get(OFF);
-  t0=ac.currentTime+.25;nextT=t0;stepI=0;genTo=0;obs=[];gems=[];meter=0;meterFlash=-9;pws={};humOff();lastMile=0;disco=false;rainbow=false;boss=null;bossDone=false;bossSkip=0;$('hs').classList.remove('gold','diamond','mile','rainbow','alarm');$('spark').classList.remove('on');pops=[];invUntil=0;banner=null;trail=[];laser=null;lastLaser=-1e9;lives=0;frozen=null;specials=[];cv.style.filter='';parts=[];score=0;dodged=0;lvl=0;lane=1;laneX=1;shownL=0;flashAt=-9;
+  t0=ac.currentTime+.25;nextT=t0;stepI=0;genTo=0;obs=[];gems=[];meter=0;meterFlash=-9;pws={};humOff();magOff();magnetEnd=-1e9;drill=null;drillNext=-1e9;lastMile=0;disco=false;rainbow=false;boss=null;bossDone=false;bossSkip=0;$('hs').classList.remove('gold','diamond','mile','rainbow','alarm');$('spark').classList.remove('on');pops=[];invUntil=0;banner=null;trail=[];laser=null;lastLaser=-1e9;lives=0;frozen=null;specials=[];cv.style.filter='';parts=[];score=0;dodged=0;lvl=0;lane=1;laneX=1;shownL=0;flashAt=-9;
   st='play';$('start').hidden=true;$('over').hidden=true;$('copied').textContent='';
   clearInterval(timer);timer=setInterval(sched,25);sched();cv.focus();
 }
@@ -750,7 +896,7 @@ function die(o){
     master.gain.setTargetAtTime(.12,ac.currentTime,.1);
     return;
   }
-  humOff();st='dead';deadAt=performance.now();clearInterval(timer);
+  humOff();magOff();drill=null;st='dead';deadAt=performance.now();clearInterval(timer);
   master.gain.setTargetAtTime(0,ac.currentTime,.15);
   const x=laneCenter(lane),y=H*.82,c=o.st?pal.ghost:(pal[o.k]||[150,158,172]);
   for(let i=0;i<48;i++){const a=Math.random()*6.28,v=80+Math.random()*320;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:Math.random()<.5?pal.pl.slice():c.slice()})}
@@ -769,6 +915,7 @@ cv.addEventListener('pointerdown',e=>{
   e.preventDefault();if(st!='play')return;
   const r=cv.getBoundingClientRect(),x=e.clientX-r.left,sp=laneW()+gapW();
   if(e.clientY-r.top>H-48){usePower();return}
+  if(pws.drill&&e.clientY-r.top>H*.82+laneW()*.5){launchDrill();return}
   move(Math.round((x-laneCenter(0))/sp));
 });
 const DIRECT={'1':0,'2':1,'3':2,'4':3};
@@ -777,6 +924,7 @@ addEventListener('keydown',e=>{
   const k=e.key.length==1?e.key.toLowerCase():e.key;
   if(st!='play'){if((k==' '||k=='Enter')&&!$('start').hidden){e.preventDefault();start()}return}
   if(k==' '){e.preventDefault();if(!e.repeat)usePower()}
+  else if(k=='w'||k=='ArrowUp'){e.preventDefault();if(!e.repeat)launchDrill()}
   else if(k=='ArrowLeft'||k=='a'){e.preventDefault();move(lane-1)}
   else if(k=='ArrowRight'||k=='d'||k=='l'||k==';'){e.preventDefault();move(lane+1)}
   else if(k in DIRECT){e.preventDefault();move(DIRECT[k])}
@@ -800,7 +948,7 @@ function gridSfx(on){if(!ac||st!='play')return;const t=ac.currentTime;
 function drawGrid(o,p,x,yb,bw,BH,nowMs){
   const arm=!!o.g,pre=p>=GRID_SW-GRID_ANIM&&p<GRID_SW,after=p>=GRID_SW,on=arm?after:!after,flash=o.done==2;
   if(o.sw==null)o.sw=after;if(!o.sw&&after){o.sw=true;gridSfx(arm)}
-  const nw=Math.max(7,BH*.42),nh=BH*1.05,y0=yb-nh/2,lx=x+nw/2,rx=x+bw-nw/2,beamX0=x+nw*.8,beamX1=x+bw-nw*.8;
+  const nw=Math.max(6,Math.min(BH*.34,bw*.11)),nh=BH*1.35,y0=yb-nh/2,lx=x-nw*.15,rx=x+bw+nw*.15,beamX0=lx+nw/2,beamX1=rx-nw/2; // nodes sit on the lane edges, so the gap is wider than the player
   const k=pre?(p-(GRID_SW-GRID_ANIM))/GRID_ANIM:0;  // 0..1 through the switch animation
   // beam strength for this frame
   let pw=on?1:0;
@@ -837,6 +985,37 @@ function drawGrid(o,p,x,yb,bw,BH,nowMs){
     for(let d=0;d<len;d+=6){yy+=(Math.random()-.5)*6;cx.lineTo(sx+dir*d,yy)}cx.stroke();cx.restore();
   }
 }
+// Piston Blocker: starts as a bolted single block in a middle lane with a seam down its centre; halfway down it shakes, flashes,
+// then fires a second block out to one side so it lands as wide as a wide block.
+const PIST_SW=.5,PIST_PRE=.14,PIST_OUT=.05,PIST_C=[255,159,28],PIST_ROD=[150,160,178];
+function pistonSfx(){if(!ac||st!='play')return;const t=ac.currentTime;noise(t,'bandpass',2200,.12,.08,400,fx);
+  const o=ac.createOscillator();o.type='square';o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(60,t+.1);o.connect(env(t,.08,.002,.12,fx));o.start(t);o.stop(t+.15)}
+function pistonPlate(x,y,w,h,c,flash){
+  block(x,y,w,h,c,flash);if(flash)return;
+  const dep=Math.min(8,h*.22),ih=h-dep;
+  // steel trim along top and bottom edges
+  cx.fillStyle='rgba(40,44,54,.55)';cx.fillRect(x+2,y+ih-5,w-4,3);
+  // bolts: four corners plus a pair beside the centre seam
+  const br=Math.max(1.6,Math.min(3,h*.1)),bolts=[[x+6,y+6],[x+w-6,y+6],[x+6,y+ih-8],[x+w-6,y+ih-8]];
+  for(const [bx2,by2] of bolts){cx.fillStyle='#3a3f4b';cx.beginPath();cx.arc(bx2,by2,br+1,0,7);cx.fill();cx.fillStyle='#d4d9e3';cx.beginPath();cx.arc(bx2,by2,br,0,7);cx.fill();
+    cx.strokeStyle='#5a606d';cx.lineWidth=1;cx.beginPath();cx.moveTo(bx2-br*.7,by2);cx.lineTo(bx2+br*.7,by2);cx.stroke()}
+}
+function drawPiston(o,p,yb,lw,sp,BH,nowMs){
+  const pre=p>=PIST_SW-PIST_PRE&&p<PIST_SW,k=pre?(p-(PIST_SW-PIST_PRE))/PIST_PRE:0,flash=o.done==2;
+  if(o.fired==null)o.fired=p>=PIST_SW;if(!o.fired&&p>=PIST_SW){o.fired=true;pistonSfx();
+    const ex=laneCenter(o.pb)+o.pd*lw*.46;for(let i=0;i<10;i++)parts.push({x:ex,y:yb,vx:o.pd*(60+Math.random()*160),vy:(Math.random()-.5)*120,l:.35,c:[255,220,150]})}
+  const e=p<PIST_SW?0:Math.min(1,(p-PIST_SW)/PIST_OUT),ee=1-(1-e)*(1-e);
+  const sh=pre?Math.sin(nowMs*.09)*2.5*(.4+k):0,bx=laneCenter(o.pb)-lw*.46+sh,bw=lw*.92,y=yb-BH/2,ih=BH-Math.min(8,BH*.22);
+  // after firing: a steel ram slides out of the seam and pushes a bolted head plate into the next lane
+  if(ee>0){const hx=o.pd>0?bx+sp*ee:bx-sp*ee,cxm=bx+bw/2,hcx=hx+bw/2;
+    cx.fillStyle=col(PIST_ROD);cx.fillRect(Math.min(cxm,hcx),y+ih*.3,Math.abs(hcx-cxm),ih*.4);
+    cx.fillStyle='rgba(255,255,255,.35)';cx.fillRect(Math.min(cxm,hcx),y+ih*.3,Math.abs(hcx-cxm),2);
+    pistonPlate(hx,y,bw,BH,mix(PIST_C,WHITE,.1),flash)}
+  pistonPlate(bx,y,bw,BH,PIST_C,flash);
+  // the seam: one plain line down the middle, so it gives nothing away about which side fires
+  if(!flash){cx.fillStyle='rgba(0,0,0,.5)';cx.fillRect(bx+bw/2-1.5,y+3,3,ih-6);cx.fillStyle='rgba(255,255,255,.28)';cx.fillRect(bx+bw/2+1.5,y+3,1,ih-6)}
+  if(pre&&Math.floor(nowMs/70)%2==0){cx.save();cx.globalAlpha*=.35+.5*k;cx.fillStyle='#fff';rr(bx,y,bw,BH-4,3);cx.fill();cx.restore()}
+}
 function drawSmash(o,vt,nowMs,lw,hitY,BH){
   const cxl=laneCenter(o.lane),ws=o.t-(o.warn||SMASH_WARN),bwI=lw*.96,bhI=BH*1.9;
   if(vt<ws)return;
@@ -857,7 +1036,7 @@ function drawSmash(o,vt,nowMs,lw,hitY,BH){
   if(vt<o.t){const e=1-(o.t-vt)/SMASH_FALL;yc=-bhI+(hitY+bhI)*e*e}
   else if(vt<=o.t1){yc=hitY;if(!o.landed){o.landed=1;shakeUntil=nowMs+420;if(st=='play')smashThud();
       for(let i=0;i<26;i++){const a=Math.PI+Math.random()*Math.PI,v=120+Math.random()*260;parts.push({x:cxl+(Math.random()-.5)*bwI,y:hitY+bhI*.45,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.6,l:.7,c:[190,190,200]})}}}
-  else{const e=vt-o.t1;yc=hitY+e*e*H*7+e*H*.6}
+  else{const e=vt-o.t1;yc=hitY+e*e*H*16+e*H*1.6}
   if(yc-bhI/2>H)return;
   // iron block: dark steel with a bright bevel, riveted corners and hazard edge
   const x=cxl-bwI/2,y=yc-bhI/2;cx.save();
@@ -874,7 +1053,7 @@ function drawSmash(o,vt,nowMs,lw,hitY,BH){
 // Hit 1: 5 s pause, then smashers + regular blocks. Hit 2: 10 s angry pause, then faster smashers + long blocks.
 // Hit 3: everything stops, the boss crumbles, +100,000, and the song jumps to the level-52 Special Break.
 let boss=null,bossDone=false,bossSkip=0;
-const BOSS_HOLD=.38,BOSS_LASER_CD=30000,BOSS_GEM_GAP=1.3;
+const BOSS_HOLD=.26,BOSS_LASER_CD=30000,BOSS_GEM_GAP=1.3;
 function startBoss(vt,nowMs){
   boss={hp:3,phase:1,born:nowMs,intro:true,fightAt:0,lastOpen:-1,nextAnnounce:1e9,nextLand:1e9,nextGem:1e9,hitAt:-1e9,angryAt:-1e9,dieAt:0,paid:0};
   disco=false;lastLaser=-1e9;
@@ -1084,7 +1263,7 @@ function frameBody(nowMs){
   cx.setTransform(DPR,0,0,DPR,0,0);
   if(st=='play'&&frozen){
     // respawning: the song stays paused (t0 slides forward), power-up timers pause too
-    t0+=dt;nextT=t0+stepTime(stepI);const dms=dt*1000;for(const k of ['double','shield'])if(pws[k])pws[k].until+=dms;
+    t0+=dt;nextT=t0+stepTime(stepI);const dms=dt*1000;for(const k of ['double','shield','magnet','drill'])if(pws[k])pws[k].until+=dms;if(pws.magnet)magnetEnd+=dms;
     lastLaser+=dms;
     if(nowMs-frozen.start>=4300){frozen=null;invUntil=nowMs+2000;master.gain.setTargetAtTime(.75,ac.currentTime,.2);say('GO!','top',[255,255,255])}
   }
@@ -1095,10 +1274,13 @@ function frameBody(nowMs){
       if(e>=b.D)endBoost(nowMs);
       else{t0=ac.currentTime-lat()-boostPos(b,e);nextT=t0+stepTime(stepI);
         // other power-ups' countdowns pause while boosting
-        const dms=dt*1000;if(pws.double)pws.double.until+=dms;if(pws.shield)pws.shield.until+=dms}
+        const dms=dt*1000;if(pws.double)pws.double.until+=dms;if(pws.shield)pws.shield.until+=dms;if(pws.magnet){pws.magnet.until+=dms;magnetEnd+=dms}if(pws.drill)pws.drill.until+=dms}
     }
     if(pws.double&&nowMs>=pws.double.until)delete pws.double;
     if(pws.shield&&nowMs>=pws.shield.until)delete pws.shield;
+    if(pws.magnet&&nowMs>=pws.magnet.until){delete pws.magnet;magnetEnd=nowMs}
+    if(pws.drill&&nowMs>=pws.drill.until){delete pws.drill;drillNext=nowMs+DRILL_CD;say('Drill lost','top',[255,200,90])}
+    if(pws.magnet&&!magHum)magOn();else if(!pws.magnet&&magHum)magOff();
     if(pws.shield&&!hum)humOn();else if(!pws.shield&&hum)humOff();
   }
   const boost=st=='play'&&boosting(),bw8=boost?warpAt((nowMs-pws.boost.start)/1000,pws.boost.D):0,dbl=st=='play'&&!!pws.double,shield=st=='play'&&!!pws.shield;
@@ -1118,8 +1300,12 @@ function frameBody(nowMs){
         o.done=2;die(o);if(st!='play')break;o.done=1;o.np=1;break}
       if(vt>=o.t1){o.done=1;if(!o.np&&!boost){dodged++;score+=PTS[o.k]*(1+o.L)*(dbl?2:1)}}
     }
+    if(drill)updateDrill(vt,dt,nowMs);
     obs=obs.filter(o=>o.t1>vt-1);
     for(const gm of gems){
+      // Magnet: cubes in your lane or the lanes beside it fly to you once they are in the lower part of the screen
+      if(!gm.done&&pws.magnet&&!boost&&!gm.pull&&Math.abs(gm.lane-lane)<=1&&1-(gm.t-vt)/gm.a>=MAG_REACH&&vt<=gm.t+GEM_WIN){gm.pull=nowMs;gm.pp=Math.max(0,1-(gm.t-vt)/gm.a);magTick()}
+      if(gm.pull&&!gm.done){if(nowMs-gm.pull>=MAG_FLY)collectGem(gm,dbl);continue}
       if(gm.done||gm.t-GEM_WIN>vt)continue;
       if(boost){gm.done=1;continue}
       if(gm.lane==lane){gm.done=2;{const g=GEM_PTS*(dbl?2:1);score+=g;pop('+'+g,dbl?[79,216,255]:pal.pl.slice())}if(meter<METER_MAX){meter++;if(meter==METER_MAX)meterFlash=nowMs}chime();
@@ -1191,6 +1377,7 @@ function frameBody(nowMs){
     if(o.k=='smash'){drawSmash(o,vt,nowMs,lw,hitY,BH);continue}
     const p=1-(o.t-vt)/o.a;if(p<0)continue;
     const yb=p*hitY,bw=lw*.92+(o.w-1)*sp,x=laneCenter(o.lane)-lw*.46;
+    if(o.k=='piston'){cx.globalAlpha=o.done==1&&vt>o.t1?Math.max(0,1-(vt-o.t1)*3):1;drawPiston(o,p,yb,lw,sp,BH,nowMs);cx.globalAlpha=1;continue}
     if(o.k=='grid'){cx.globalAlpha=o.done==1&&vt>o.t1?Math.max(0,1-(vt-o.t1)*3):1;drawGrid(o,p,x,yb,bw,BH,nowMs);cx.globalAlpha=1;continue}
     cx.globalAlpha=o.done==1?Math.max(0,1-(vt-o.t1)*3):1;
     if(o.k=='long'){
@@ -1219,8 +1406,9 @@ function frameBody(nowMs){
   }
   for(const gm of gems){
     if(gm.done==2)continue;
-    const p=1-(gm.t-vt)/gm.a;if(p<0)continue;
-    const y=p*hitY,x=laneCenter(gm.lane),z=lw*.17;
+    const p=1-(gm.t-vt)/gm.a;if(p<0&&!gm.pull)continue;
+    let y=p*hitY,x=laneCenter(gm.lane);const z=lw*.17;
+    if(gm.pull){const k=Math.min(1,(nowMs-gm.pull)/MAG_FLY),e=k*k*(3-2*k);y=gm.pp*hitY;x+=(laneCenter(laneX)-x)*e;y+=(hitY-y)*e}
     cx.globalAlpha=gm.done==1?Math.max(0,1-(vt-gm.t)*3):1;
     cx.save();cx.translate(x,y);cx.rotate(Math.PI/4+vt*1.5);
     cx.fillStyle=col(pal.pl,.25);cx.fillRect(-z*1.6,-z*1.6,z*3.2,z*3.2);
@@ -1278,6 +1466,8 @@ function frameBody(nowMs){
     if(boost){for(let i=0;i<3;i++)trail.push({x:px+(Math.random()-.5)*sz*.7,y:py+sz*.4,l:1,v:200+Math.random()*300*bw8})}
     for(const q of trail){q.y+=q.v*dt;q.l-=dt*2.2;if(q.l>0){cx.fillStyle=`rgba(255,${60+q.l*120|0},40,${q.l*.8})`;const r=sz*.22*q.l+2;cx.fillRect(q.x-r/2,q.y,r,r*2.2)}}
     trail=trail.filter(q=>q.l>0);
+    if(pws.magnet&&st=='play')drawMagnet(px,py,sz,nowMs,lw);
+    if(st=='play')drawDrills(px,sz,nowMs,lw);
     const flashing=nowMs<invUntil&&Math.floor(nowMs/90)%2==0;
     const pcol=dbl?mix(pal.pl,[79,216,255],.55):boost?mix(pal.pl,[255,70,60],.4):pal.pl;
     // jelly: a soft spring kicked by each lane change, so the cube leans, squashes and wobbles back
@@ -1340,7 +1530,7 @@ function frameBody(nowMs){
     cx.fillStyle=col(pal.bg);cx.fillRect(mx+mw/2-2,my-1,4,mh+2);
     const ch=Math.floor(meter/CHARGE);
     cx.font='600 13px Outfit,sans-serif';cx.textAlign='left';cx.fillStyle=ch?col(mix(pal.pl,WHITE,.4)):'rgba(255,255,255,.75)';
-    const act=[pws.boost?'Boost':'',pws.double?'Double '+Math.ceil((pws.double.until-nowMs)/1000)+'s':'',pws.shield?'Shield '+Math.ceil((pws.shield.until-nowMs)/1000)+'s':''].filter(Boolean).join(' · ');
+    const act=[pws.boost?'Boost':'',pws.double?'Double '+Math.ceil((pws.double.until-nowMs)/1000)+'s':'',pws.shield?'Shield '+Math.ceil((pws.shield.until-nowMs)/1000)+'s':'',pws.magnet?'Magnet '+Math.ceil((pws.magnet.until-nowMs)/1000)+'s':'',pws.drill?'Drill '+Math.ceil((pws.drill.until-nowMs)/1000)+'s':''].filter(Boolean).join(' · ');
     const lcd=boss?BOSS_LASER_CD:LASER_CD,lz=lvl>=LASER_L&&nowMs-lastLaser<lcd?'Laser '+Math.ceil((lcd-(nowMs-lastLaser))/1000)+'s':'';const act2=[act,lz].filter(Boolean).join(' · ');
     {const t=ch?(act2?act2+' · ':'')+ch+' charge'+(ch>1?'s':'')+' ready (Space)':act2||'Meter',tw=cx.measureText(t).width,mxw=mw*.78;if(tw>mxw)cx.font='600 '+(13*mxw/tw)+'px Outfit,sans-serif';cx.fillText(t,mx,my-6);cx.font='600 13px Outfit,sans-serif'}
     cx.textAlign='right';cx.fillStyle='rgba(255,255,255,.75)';cx.fillText(meter+' / '+METER_MAX,mx+mw,my-6);
@@ -1362,7 +1552,7 @@ function frameBody(nowMs){
     }
   }else if(playing&&fa<1.6&&lvl!=BOSS_L){
     cx.globalAlpha=Math.min(1,(1.6-fa)*2);cx.fillStyle=col(pal.pl);cx.font='400 '+Math.min(48,W/9)+'px Bungee,sans-serif';cx.fillText('Level '+(lvl+1),W/2,H*.36);
-    cx.fillStyle='rgba(255,255,255,.92)';fitText(lvl==BOSS_L?'Boss fight! Charge Lasers to hit the boss':lvl==BIG_L?'Wide blocks unlocked':lvl==LONG_L?'Long blocks unlocked':lvl==SQ_L?'Square blocks unlocked':lvl==STEALTH_L?'Stealth blocks unlocked':lvl==GRID_L?'Laser Grids unlocked':'Speed up to '+bpmOf(curBar)+' bpm',W/2,H*.36+34,20,'600 #px Outfit,sans-serif');cx.globalAlpha=1;
+    cx.fillStyle='rgba(255,255,255,.92)';fitText(lvl==BOSS_L?'Boss fight! Charge Lasers to hit the boss':lvl==BIG_L?'Wide blocks unlocked':lvl==LONG_L?'Long blocks unlocked':lvl==SQ_L?'Square blocks unlocked':lvl==STEALTH_L?'Stealth blocks unlocked':lvl==GRID_L?'Laser Grids unlocked':lvl==PISTON_L?'Piston Blockers unlocked':'Speed up to '+bpmOf(curBar)+' bpm',W/2,H*.36+34,20,'600 #px Outfit,sans-serif');cx.globalAlpha=1;
   }
   for(const q of pops){const a=(nowMs-q.at)/900;if(a>=1)continue;cx.globalAlpha=1-a;cx.fillStyle=col(q.c);let fs=q.txt.length>4?26:20;cx.font='400 '+fs+'px Bungee,sans-serif';let tw=cx.measureText(q.txt).width;if(tw>W*.9){fs*=W*.9/tw;tw=W*.9;cx.font='400 '+fs+'px Bungee,sans-serif'}cx.fillText(q.txt,Math.min(W-tw/2-8,Math.max(tw/2+8,q.x)),H*.82-lw*.6-a*50);cx.globalAlpha=1}
   pops=pops.filter(q=>nowMs-q.at<900);
