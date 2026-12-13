@@ -116,6 +116,37 @@ li.rise{animation:riseglow 2.2s ease-out}
 .lbburst{position:absolute;width:6px;height:6px;border-radius:1px;pointer-events:none;z-index:5}
 .lbflash{position:absolute;inset:0;border-radius:10px;background:#fff;pointer-events:none;z-index:4}
 .lbrank{position:absolute;right:-6px;top:-14px;font:400 13px Bungee,sans-serif;color:#001820;background:#1ee8ff;border-radius:99px;padding:1px 9px;z-index:6;pointer-events:none}
+
+/* background: faint four-lane tracks with a few blocks and cubes drifting down, like the game board */
+body{background-color:#3f4046;background-image:
+  radial-gradient(ellipse at 50% -10%,#1ee8ff1f,transparent 60%),
+  radial-gradient(ellipse at 50% 120%,#00000066,transparent 60%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='320' viewBox='0 0 240 320'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='2'%3E%3Cpath d='M30 0v320M90 0v320M150 0v320M210 0v320'/%3E%3C/g%3E%3Cg fill-opacity='.14'%3E%3Crect x='8' y='40' width='44' height='14' rx='3' fill='%23ff5a4e'/%3E%3Crect x='128' y='130' width='104' height='14' rx='3' fill='%23b98cff'/%3E%3Crect x='68' y='190' width='44' height='60' rx='3' fill='%234fc3ff'/%3E%3Crect x='188' y='270' width='44' height='14' rx='3' fill='%23ffe66d'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='.12'%3E%3Crect x='144' y='52' width='12' height='12' transform='rotate(45 150 58)'/%3E%3Crect x='24' y='282' width='12' height='12' transform='rotate(45 30 288)'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:auto,auto,240px 320px;background-attachment:fixed,fixed,fixed;animation:bgfall 40s linear infinite}
+@keyframes bgfall{from{background-position:0 0,0 0,0 0}to{background-position:0 0,0 0,0 320px}}
+@media(prefers-reduced-motion:reduce){body{animation:none}}
+.blocks{display:grid;grid-template-columns:44px minmax(0,1fr) 96px;border:1px solid #ffffff1a;border-radius:14px;overflow:hidden;font-size:15px}
+.blocks>div{display:contents}
+.blocks>div>span{display:flex;align-items:center;min-height:42px;padding:6px 12px;border-top:1px solid #ffffff12}
+.blocks .bh>span{min-height:32px;border-top:0;background:#ffffff0d;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.blocks .br>span:nth-child(2){font-weight:600}
+.blocks .ic{justify-content:center;padding:6px 0 6px 10px}
+.blocks .lv{justify-content:flex-end;font-variant-numeric:tabular-nums;color:var(--butter);font-weight:700}
+.blocks .br:nth-child(odd)>span{background:#ffffff06}
+.blocks i{display:block;width:22px;height:12px;border-radius:3px;background:#ff5a4e}
+.blocks i.wide{width:26px;height:10px}
+.blocks i.long{width:12px;height:22px}
+.blocks i.sq{width:20px;height:20px}
+.blocks i.ghost{opacity:.55}
+.blocks i.tri{width:28px;height:9px;background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(0,0,0,.3) 4px 7px)!important}
+.blocks i.cube{width:12px;height:12px;border-radius:2px;transform:rotate(45deg)}
+.blocks i.smash{width:18px;height:18px;background:linear-gradient(135deg,#8d96a8,#2a2f3a);outline:2px solid #ff2a2a;outline-offset:1px}
+.blocks i.bossic{width:18px;height:18px;background:#c8203a;box-shadow:0 0 10px #ff2a3a;transform:rotate(20deg)}
+.blocks .boss .lv{color:#ff6a72}
+.goal{font-size:14px;color:var(--dim);line-height:1.55}
+.goal b{color:var(--ink)}
+.goal .gl{margin:8px 0 0;display:grid;gap:6px}.goal .gl p{margin:0;padding-left:16px;position:relative}.goal .gl p::before{content:'';position:absolute;left:2px;top:.6em;width:6px;height:6px;border-radius:1px;background:var(--butter);transform:rotate(45deg)}
+.blocks i.lgrid{width:26px;height:14px;border-radius:2px;background:linear-gradient(90deg,#c9cfdb 0 4px,transparent 4px calc(100% - 4px),#c9cfdb calc(100% - 4px)),repeating-linear-gradient(180deg,transparent 0 2px,#ff3355 2px 4px,transparent 4px 5px);box-shadow:0 0 6px #ff335588}
 </style>
 </head>
 <body>
@@ -143,8 +174,29 @@ li.rise{animation:riseglow 2.2s ease-out}
     </div>
   </div>
   <aside>
-    <div class="legend"><span><i id="lgR"></i>Regular block</span><span><i id="lgW"></i>Wide, covers 2 lanes</span><span><i id="lgL"></i>Long, holds its lane</span><span><i id="lgS"></i>Square, 2 lanes and 2 blocks tall</span><span><i id="lgT" style="background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(0,0,0,.3) 4px 7px)"></i>Barrier, covers 3 lanes</span><span><i style="background:linear-gradient(135deg,#8d96a8,#2a2f3a);outline:2px solid #ff2a2a;outline-offset:1px"></i>Lane Smasher, watch for the red !</span><span><i id="lgH" style="opacity:.6"></i>Stealth, fades as it falls</span><span><i id="lgG" style="transform:rotate(45deg) scale(.75)"></i>Collectable cube</span></div>
-    <p class="note">Wide blocks appear from level 6, long blocks from 16, square blocks from 21, stealth blocks from 26, 3-lane barriers from 31 and Lane Smashers from 36 (a red ! warns you 3 seconds before iron slams into that lane; two at once from 46). You can't pass through a lane while a long block holds it, so tap past it instead. Grab the spinning cubes on open lanes to fill your meter. Every 10 cubes is one charge: press Space or tap the meter for a random power-up (Double Points, Shield or Boost).</p>
+    <h3>The blocks</h3>
+    <div class="blocks" role="table" aria-label="Blocks and the level they first appear">
+      <div class="bh" role="row"><span role="columnheader"></span><span role="columnheader">Block</span><span role="columnheader">Appears</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><i id="lgR"></i></span><span role="cell">Regular block</span><span class="lv" role="cell">Level 1+</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><i id="lgG" class="cube"></i></span><span role="cell">Collectable cube</span><span class="lv" role="cell">Level 1+</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><i id="lgW" class="wide"></i></span><span role="cell">Wide block</span><span class="lv" role="cell">Level 6+</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><i id="lgL" class="long"></i></span><span role="cell">Long block</span><span class="lv" role="cell">Level 16+</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><i id="lgS" class="sq"></i></span><span role="cell">Square block</span><span class="lv" role="cell">Level 21+</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><i id="lgH" class="ghost"></i></span><span role="cell">Stealth block</span><span class="lv" role="cell">Level 26+</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><i id="lgT" class="tri"></i></span><span role="cell">Barrier</span><span class="lv" role="cell">Level 31+</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><i class="smash"></i></span><span role="cell">Lane Smasher</span><span class="lv" role="cell">Level 36+</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><i class="lgrid"></i></span><span role="cell">Laser Grid</span><span class="lv" role="cell">Level 41+</span></div>
+      <div class="br boss" role="row"><span class="ic" role="cell"><i class="bossic"></i></span><span role="cell">Boss fight</span><span class="lv" role="cell">Level 51</span></div>
+    </div>
+    <div class="goal">
+      <b>The goal:</b> score as many points as you can without hitting a block. Switch lanes to dodge, and the song speeds up every level.
+      <div class="gl">
+        <p><b>Rest levels</b> come every 10 levels (10, 20, 30…): no blocks, just a breather and bonus cubes.</p>
+        <p><b>The meter</b> at the bottom holds two charges. Every 10 cubes you pick up fills one charge; press Space or tap the meter to spend it on a random power-up.</p>
+        <p>Long blocks hold their lane until they pass, and Lane Smashers count down 3, 2, 1 before they slam.</p>
+        <p><b>Laser Grids</b> switch on or off halfway down. Only a grid that is on when it reaches you blocks you; one that powers down is safe to pass.</p>
+      </div>
+    </div>
     <h3>Today's group board</h3>
     <div class="you" id="you"><span>Your official score</span><span id="youS">Not played yet</span></div>
     <div id="lblock" class="locked"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" fill="#1ee8ff"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="#1ee8ff" stroke-width="2.2"/><circle cx="12" cy="15.5" r="1.6" fill="#111113"/></svg><b>Board locked</b><span>Finish today's run to see where you rank.</span></div>
@@ -192,7 +244,7 @@ $('sinfo').textContent='starts at '+song.bpm+' bpm · '+NOTE[song.root%12]+' '+s
 // ---- Tempo and level timeline ----
 // Every level is 3% faster than the last playable one. Levels 10, 20, 30… are 10-second breaks
 // with no blocks; after a break the tempo carries on, but level lengths start over (4, 5, 6… bars).
-const NL=4,BOSS_L=50,SPECIAL_L=51,TRI_L=30,SMASH_L=35,SMASH2_L=45,SMASH_WARN=3,SMASH_FALL=.16,CHOICE_L=19,LASER_L=10,BIG_L=5,LONG_L=15,SQ_L=20,STEALTH_L=25,BREAK_S=10,BUILD_S=3,METER_MAX=20;
+const NL=4,BOSS_L=50,SPECIAL_L=51,TRI_L=30,SMASH_L=35,SMASH2_L=45,SMASH_WARN=3,SMASH_FALL=.16,CHOICE_L=19,LASER_L=10,BIG_L=5,LONG_L=15,SQ_L=20,STEALTH_L=25,GRID_L=40,BREAK_S=10,BUILD_S=3,METER_MAX=20;
 const isBreak=L=>L>=0&&((L+1)%10==0||L==SPECIAL_L);
 const cyc=L=>Math.floor(Math.max(0,L)/10);
 const playIdx=L=>L-Math.floor((L+1)/10);
@@ -293,6 +345,9 @@ function genBar(b){
       }
     }
     if(!ps.length)continue;
+    // from level 41: Laser Grids. Some single and wide blocks become grids that start OFF and switch ON halfway down (they block you)
+    const rgd=rng(SEED+b*7919+abs*13+7);
+    if(L>=GRID_L)for(const q of ps)if(((q.k=='reg'&&!q.st)||q.k=='wide')&&rgd()<.22){q.k='grid';q.g=1}
     for(const q of ps)if(q.k=='smash')gSmash.push({lane:q.lane,t1:q.t1});
     // Tapping can jump straight to any lane, so treat every lane that is clear right now as a place
     // a player might be standing; each of them must have a way forward at keyboard speed.
@@ -301,6 +356,8 @@ function genBar(b){
     // dense stretch with no cube for a while: drop one in a lane that is open on this beat
     if(abs-gLastGem>DRY){const open=[0,1,2,3].filter(x=>!blk.has(x)&&abs>=busy[x]+SEP);if(open.length){gems.push({s,lane:open[Math.floor(rg()*open.length)]});gLastGem=abs}}
     gSafe=[0,1,2,3].filter(x=>!blk.has(x));
+    if(L>=GRID_L&&rgd()<.16){const gl=new Set(gems.filter(gm=>gm.s==s).map(gm=>gm.lane)),ok=x=>x>=0&&x<4&&!blk.has(x)&&!gl.has(x)&&abs>=busy[x]+SEP,c=[0,1,2,3].filter(ok);
+      if(c.length){const x=c[Math.floor(rgd()*c.length)],w=ok(x+1)&&rgd()<.35?2:1;ps.push({lane:x,w,k:'grid',g:0});for(let i=0;i<w;i++)busy[x+i]=abs}}
     obs.push({s,ps});gLastT=t;
   }
   let choice=null;
@@ -560,6 +617,7 @@ function playStep(i,t){
     else if(q.k=='wide'){syn(t,m,SL*3,.045);syn(t,n2,SL*3,.04)}
     else if(q.k=='tri'){for(let j=0;j<3;j++)syn(t,root+24+LN[q.lane+j],SL*3,.035)}
     else if(q.k=='smash'){}
+    else if(q.k=='grid'){if(q.g){syn(t,m,SL*3,.05);if(q.w>1)syn(t,n2,SL*3,.04)}}
     else if(q.k=='sq'){syn(t,m,hold,.045);syn(t,n2,hold,.04)}
     else syn(t,m,hold,.055);
   }
@@ -571,7 +629,7 @@ function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.client
 const ro=new ResizeObserver(size);ro.observe(cv);
 let st='idle',t0=0,nextT=0,stepI=0,timer=0,lane=1,laneX=1,score=0,dodged=0,lvl=0,obs=[],genTo=0,parts=[],deadAt=0,official=false,shownL=0,flashAt=-9;
 const BASE_APPR=1.95;
-const PTS={reg:10,wide:15,long:20,sq:25,tri:20,smash:30};
+const PTS={reg:10,wide:15,long:20,sq:25,tri:20,smash:30,grid:20};
 const held=k=>k=='long'||k=='sq'||k=='smash';
 let gems=[],meter=0,meterFlash=-9;
 // Score milestones: every 50,000 the digits turn gold; every 100,000 they turn blue diamond with sparkles.
@@ -653,7 +711,7 @@ function fireLaser(now){
   for(const o of obs){if(o.k=='smash')continue;
     if(o.done||o.t-vt>o.a||o.t1<vt)continue;
     o.done=1;o.br=1;n++;const v=PTS[o.k]*(1+o.L)*(dbl?2:1);pts+=v;
-    const y=Math.min(hitY,(1-(o.t-vt)/o.a)*hitY),x=laneCenter(o.lane)-lw*.46,bw=lw*.92+(o.w-1)*sp,c=o.st?pal.ghost:pal[o.k];
+    const y=Math.min(hitY,(1-(o.t-vt)/o.a)*hitY),x=laneCenter(o.lane)-lw*.46,bw=lw*.92+(o.w-1)*sp,c=o.st?pal.ghost:(pal[o.k]||[255,51,85]);
     for(let i=0;i<14;i++){const a=Math.random()*6.28,s2=80+Math.random()*260;parts.push({x:x+Math.random()*bw,y,vx:Math.cos(a)*s2,vy:Math.sin(a)*s2-120,l:.9,c:c.slice()})}
   }
   score+=pts;if(n)pop('+'+pts.toLocaleString()+' · '+n+' block'+(n>1?'s':''),[150,235,255]);
@@ -668,7 +726,7 @@ function sched(){
   const horizon=vnow()+SMASH_WARN+.6;
   while(barStart(genTo)<horizon){
     const B=bar(genTo),L=Math.max(0,B.L);
-    for(const o of B.obs){const t=stepTime(genTo*16+o.s);for(const q of o.ps){const a=BASE_APPR/rate(L);let t1=q.t1??t;if(q.k=='sq'){const lw=laneW(),bw=lw*.92+lw+gapW();t1=Math.min(t1,t+Math.max(0,bw-lw*.55)/(H*.82)*a)}obs.push({t,t1,lane:q.lane,w:q.w,k:q.k,st:q.st,L,a,done:0})}}
+    for(const o of B.obs){const t=stepTime(genTo*16+o.s);for(const q of o.ps){const a=BASE_APPR/rate(L);let t1=q.t1??t;if(q.k=='sq'){const lw=laneW(),bw=lw*.92+lw+gapW();t1=Math.min(t1,t+Math.max(0,bw-lw*.55)/(H*.82)*a)}obs.push({t,t1,lane:q.lane,w:q.w,k:q.k,st:q.st,g:q.g,L,a,done:0})}}
     if(B.choice){const t=stepTime(genTo*16+B.choice.s),g={taken:0},until=breakEnd(L)-.25;if(B.choice.meter>=0)specials.push({t,until,lane:B.choice.meter,k:'meter',g,a:BASE_APPR/rate(L),done:0});specials.push({t,until,lane:B.choice.life,k:'life',g,a:BASE_APPR/rate(L),done:0})}
     for(const gm of B.gems)gems.push({t:stepTime(genTo*16+gm.s),lane:gm.lane,a:BASE_APPR/rate(L),done:0});
     genTo++;
@@ -733,6 +791,52 @@ const laneCenter=l=>W/2+(l-(NL-1)/2)*(laneW()+gapW());
 // Lane Smasher: flashing red "!" warning for 3 s, then a heavy iron block slams onto the line, shakes the screen and drops away
 function smashBeep(hi){if(!ac)return;const t=ac.currentTime;saw(t,song.root+(hi?76:72),.035,.002,.08,2600,master,[0])}
 function smashThud(){if(!ac)return;const t=ac.currentTime;kick(t,0,1.3);noise(t,'lowpass',500,.42,.5,60);noise(t+.01,'bandpass',2400,.07,.18)}
+// Laser Grid: two emitter nodes on the lane edges. g=1 starts OFF and charges up to ON halfway down (blocks you);
+// g=0 starts ON and flickers OFF halfway down (safe to pass). The switch happens at p=.5 with a short animation before it.
+const GRID_SW=.5,GRID_ANIM=.16;
+function gridSfx(on){if(!ac||st!='play')return;const t=ac.currentTime;
+  if(on){const o=ac.createOscillator(),f=ac.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(1300,t+.09);f.type='bandpass';f.frequency.value=1500;o.connect(f);f.connect(env(t,.05,.004,.14,fx));o.start(t);o.stop(t+.2)}
+  else{const o=ac.createOscillator(),f=ac.createBiquadFilter();o.type='square';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(120,t+.12);f.type='lowpass';f.frequency.value=2400;o.connect(f);f.connect(env(t,.035,.003,.14,fx));o.start(t);o.stop(t+.2)}}
+function drawGrid(o,p,x,yb,bw,BH,nowMs){
+  const arm=!!o.g,pre=p>=GRID_SW-GRID_ANIM&&p<GRID_SW,after=p>=GRID_SW,on=arm?after:!after,flash=o.done==2;
+  if(o.sw==null)o.sw=after;if(!o.sw&&after){o.sw=true;gridSfx(arm)}
+  const nw=Math.max(7,BH*.42),nh=BH*1.05,y0=yb-nh/2,lx=x+nw/2,rx=x+bw-nw/2,beamX0=x+nw*.8,beamX1=x+bw-nw*.8;
+  const k=pre?(p-(GRID_SW-GRID_ANIM))/GRID_ANIM:0;  // 0..1 through the switch animation
+  // beam strength for this frame
+  let pw=on?1:0;
+  if(pre&&arm){pw=k>.55&&Math.random()<k*.7?.35+.4*k:0}                         // charging: stray arcs that get more frequent
+  if(pre&&!arm){pw=Math.random()<.35+.5*k?(Math.random()<.5?.15:.6):1}          // flickering out
+  if(flash)pw=1;
+  const lit=on?1:arm&&pre?.35+.65*k:.18;
+  // emitter nodes
+  for(const nx of [lx,rx]){
+    cx.fillStyle='rgba(0,0,0,.35)';rr(nx-nw/2+3,y0+4,nw,nh,3);cx.fill();
+    const g=cx.createLinearGradient(nx-nw/2,0,nx+nw/2,0);g.addColorStop(0,'#5b6170');g.addColorStop(.5,'#c9cfdb');g.addColorStop(1,'#4a4f5c');
+    cx.fillStyle=flash?'#fff':g;rr(nx-nw/2,y0,nw,nh,3);cx.fill();
+    cx.fillStyle='#22252d';cx.fillRect(nx-nw*.22,y0+nh*.18,nw*.44,nh*.64);
+    cx.save();cx.shadowColor='#ff3355';cx.shadowBlur=14*lit;cx.fillStyle=`rgba(255,${Math.round(70+120*(1-lit))},${Math.round(90+110*(1-lit))},${.35+.65*lit})`;
+    cx.fillRect(nx-nw*.22,y0+nh*.18,nw*.44,nh*.64);cx.restore();
+    if(arm&&pre){ // charge pips filling up the node
+      cx.fillStyle='#fff';const n=Math.ceil(k*4);for(let i=0;i<n;i++)cx.fillRect(nx-nw*.16,y0+nh*.74-(i+1)*nh*.14,nw*.32,nh*.08)}
+  }
+  // the beams
+  if(pw>0){
+    cx.save();cx.globalAlpha*=pw;cx.shadowColor='#ff2a50';cx.shadowBlur=16;
+    for(let i=0;i<3;i++){const yy=y0+nh*(.25+i*.25)+(Math.random()-.5)*1.5;
+      cx.fillStyle='#ff3355';cx.fillRect(beamX0,yy-2.2,beamX1-beamX0,4.4);
+      cx.shadowBlur=0;cx.fillStyle='#ffe3ea';cx.fillRect(beamX0,yy-.8,beamX1-beamX0,1.6);cx.shadowBlur=16}
+    cx.globalAlpha*=.18;cx.fillStyle='#ff3355';cx.fillRect(beamX0,y0+nh*.18,beamX1-beamX0,nh*.64);
+    cx.restore();
+  }else{
+    // powered down: faint dotted guide between the nodes
+    cx.save();cx.globalAlpha*=.28;cx.fillStyle='#ffb3c1';for(let i=0;i<3;i++){const yy=y0+nh*(.25+i*.25);for(let sx=beamX0;sx<beamX1;sx+=9)cx.fillRect(sx,yy-.6,4,1.2)}cx.restore();
+  }
+  if(arm&&pre&&Math.random()<.5+k*.5){ // sparks jumping off the nodes while charging
+    cx.save();cx.strokeStyle='#ffd6df';cx.lineWidth=1.4;cx.shadowColor='#ff3355';cx.shadowBlur=8;cx.beginPath();
+    const side=Math.random()<.5,sx=side?lx+nw/2:rx-nw/2,dir=side?1:-1,len=(beamX1-beamX0)*(.15+.5*k)*Math.random();let yy=y0+nh*(.2+.6*Math.random());cx.moveTo(sx,yy);
+    for(let d=0;d<len;d+=6){yy+=(Math.random()-.5)*6;cx.lineTo(sx+dir*d,yy)}cx.stroke();cx.restore();
+  }
+}
 function drawSmash(o,vt,nowMs,lw,hitY,BH){
   const cxl=laneCenter(o.lane),ws=o.t-(o.warn||SMASH_WARN),bwI=lw*.96,bhI=BH*1.9;
   if(vt<ws)return;
@@ -1004,6 +1108,7 @@ function frameBody(nowMs){
   if(playing&&!frozen){
     for(const o of obs){
       if(o.done||o.t>vt)continue;
+      if(o.k=='grid'&&!o.g){if(vt>=o.t1)o.done=1;continue}
       const hit=lane>=o.lane&&lane<o.lane+o.w;
       if(hit&&(!held(o.k)||vt<=o.t1)){
         if(inv){o.np=1;if(!held(o.k))o.done=1;continue}
@@ -1042,7 +1147,7 @@ function frameBody(nowMs){
   let tgt=themeOf(st=='idle'?0:lvl),k=Math.min(1,dt*3);
   if(disco&&st=='play'){const bi=Math.floor(Math.max(0,vt-barStart(curBar))/(stepLen(curBar)*4))+curBar*4;tgt=discoTheme(bi);k=Math.min(1,dt*7)}
   for(const key in pal)for(let i=0;i<3;i++)pal[key][i]+=(tgt[key][i]-pal[key][i])*k;
-  for(const [id,key] of [['lgR','reg'],['lgW','wide'],['lgL','long'],['lgS','sq'],['lgT','tri'],['lgH','ghost'],['lgG','pl']])$(id).style.background=col(pal[key]);
+  for(const [id,key] of [['lgR','reg'],['lgW','wide'],['lgL','long'],['lgS','sq'],['lgT','tri'],['lgH','ghost'],['lgG','pl']])$(id).style.backgroundColor=col(pal[key]);
   const beat=stepLen(curBar)*4,beatPh=vt>0?((vt-barStart(curBar))/beat)%1:1,pulse=playing?Math.exp(-beatPh*6):0;
   cx.fillStyle=col(pal.bg);cx.fillRect(0,0,W,H);
   if(boost&&bw8>.2)cx.translate((Math.random()-.5)*4*bw8,(Math.random()-.5)*4*bw8);
@@ -1086,6 +1191,7 @@ function frameBody(nowMs){
     if(o.k=='smash'){drawSmash(o,vt,nowMs,lw,hitY,BH);continue}
     const p=1-(o.t-vt)/o.a;if(p<0)continue;
     const yb=p*hitY,bw=lw*.92+(o.w-1)*sp,x=laneCenter(o.lane)-lw*.46;
+    if(o.k=='grid'){cx.globalAlpha=o.done==1&&vt>o.t1?Math.max(0,1-(vt-o.t1)*3):1;drawGrid(o,p,x,yb,bw,BH,nowMs);cx.globalAlpha=1;continue}
     cx.globalAlpha=o.done==1?Math.max(0,1-(vt-o.t1)*3):1;
     if(o.k=='long'){
       const yt=(1-(o.t1-vt)/o.a)*hitY,h=yb-yt+BH;
@@ -1256,7 +1362,7 @@ function frameBody(nowMs){
     }
   }else if(playing&&fa<1.6&&lvl!=BOSS_L){
     cx.globalAlpha=Math.min(1,(1.6-fa)*2);cx.fillStyle=col(pal.pl);cx.font='400 '+Math.min(48,W/9)+'px Bungee,sans-serif';cx.fillText('Level '+(lvl+1),W/2,H*.36);
-    cx.fillStyle='rgba(255,255,255,.92)';fitText(lvl==BOSS_L?'Boss fight! Charge Lasers to hit the boss':lvl==BIG_L?'Wide blocks unlocked':lvl==LONG_L?'Long blocks unlocked':lvl==SQ_L?'Square blocks unlocked':lvl==STEALTH_L?'Stealth blocks unlocked':'Speed up to '+bpmOf(curBar)+' bpm',W/2,H*.36+34,20,'600 #px Outfit,sans-serif');cx.globalAlpha=1;
+    cx.fillStyle='rgba(255,255,255,.92)';fitText(lvl==BOSS_L?'Boss fight! Charge Lasers to hit the boss':lvl==BIG_L?'Wide blocks unlocked':lvl==LONG_L?'Long blocks unlocked':lvl==SQ_L?'Square blocks unlocked':lvl==STEALTH_L?'Stealth blocks unlocked':lvl==GRID_L?'Laser Grids unlocked':'Speed up to '+bpmOf(curBar)+' bpm',W/2,H*.36+34,20,'600 #px Outfit,sans-serif');cx.globalAlpha=1;
   }
   for(const q of pops){const a=(nowMs-q.at)/900;if(a>=1)continue;cx.globalAlpha=1-a;cx.fillStyle=col(q.c);let fs=q.txt.length>4?26:20;cx.font='400 '+fs+'px Bungee,sans-serif';let tw=cx.measureText(q.txt).width;if(tw>W*.9){fs*=W*.9/tw;tw=W*.9;cx.font='400 '+fs+'px Bungee,sans-serif'}cx.fillText(q.txt,Math.min(W-tw/2-8,Math.max(tw/2+8,q.x)),H*.82-lw*.6-a*50);cx.globalAlpha=1}
   pops=pops.filter(q=>nowMs-q.at<900);
