@@ -262,6 +262,14 @@ main{grid-template-areas:"l g r" ". c ."}
 @media(prefers-reduced-motion:reduce){.unl-rays,.unl-name,.unl .unl-btn::after{animation:none}}
 /* mini character on each leaderboard row */
 li .n .lbsk{display:inline-block;width:26px;height:26px;vertical-align:-8px;margin-right:7px}
+/* leaderboard rows: rank | character | name | score, with names lined up */
+#lb li,.scorefly li{grid-template-columns:1.5em 26px minmax(0,1fr) auto;gap:8px}
+li>.lbsk{display:block;width:26px;height:26px;margin:0}
+li .n .ic{width:18px;text-align:center}
+li .n .ic svg{margin:0 auto}
+/* character picker arrows: drawn chevrons, centred in the circle */
+.skp .skarr{display:grid;place-items:center}
+.skp .skarr svg{display:block;width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -276,7 +284,7 @@ li .n .lbsk{display:inline-block;width:26px;height:26px;vertical-align:-8px;marg
     <div class="ov" id="start">
       <h2>Today's track</h2>
       <div><label for="nick">Your leaderboard name</label><input id="nick" maxlength="16" placeholder="e.g. BeatBandit" autocomplete="nickname"></div>
-      <div class="skp"><label>Your character</label><div class="skrow"><button class="skarr" id="skPrev" type="button" aria-label="Previous character">‹</button><canvas id="skCv" aria-label="Character preview, tap for the next one"></canvas><button class="skarr" id="skNext" type="button" aria-label="Next character">›</button></div><div class="skname" id="skName">Classic</div><div class="sknum" id="skNum"></div></div>
+      <div class="skp"><label>Your character</label><div class="skrow"><button class="skarr" id="skPrev" type="button" aria-label="Previous character"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><canvas id="skCv" aria-label="Character preview, tap for the next one"></canvas><button class="skarr" id="skNext" type="button" aria-label="Next character"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="skname" id="skName">Classic</div><div class="sknum" id="skNum"></div></div>
       <button id="go">Play today's song</button>
       <div class="ctl"><span><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> Move</span><span><kbd>Space</kbd> Use meter</span></div>
       <div class="mtr"><b>Meter:</b> grab 10 cubes to fill a charge, then press Space for a random power-up. You never know which one you'll get:<div class="mtl"><span><b>Double Points</b>: 2× points for 15 s</span><span><b>Shield</b>: takes one hit for you, lasts 30 s</span><span><b>Boost</b>: +500 and a 3 s rocket ride ahead</span><span><b>Laser</b> (level 11+): blasts every block on screen for points</span><span><b>Magnet</b> (level 11+): pulls nearby cubes to you for 10 s</span><span><b>Drill</b> (level 21+): press W or ↑ to fire it up your lane, +500 per block it breaks</span></div></div>
@@ -2034,9 +2042,9 @@ function renderRows(){
   rows.slice(0,25).forEach((r,i)=>{
     const li=document.createElement('li');if(r.pid==uid)li.className='me';
     const a=document.createElement('span');a.className='r';a.textContent=i+1;
-    const b=document.createElement('span');b.className='n';b.append(skMini(r.k||r.skin||'classic'));if(i<3){const ic=document.createElement('span');ic.className='ic';ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);if(i<5)li.classList.add('p'+(i+1));
+    const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);if(i<5)li.classList.add('p'+(i+1));
     const c=document.createElement('span');c.className='s';c.textContent=Number(r.score).toLocaleString();
-    li.append(a,b,c);ol.append(li);
+    li.append(a,mk,b,c);ol.append(li);
   });
   $('lbnote').textContent=(rows.length?rows.length+' player'+(rows.length>1?'s':'')+' today':'No scores yet today. Be the first.')+' · Group: '+GROUP+(postErr?' · Score not posted: '+postErr:'');
 }
