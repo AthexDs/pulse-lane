@@ -1432,6 +1432,30 @@ const skSleep=ms=>new Promise(r=>setTimeout(r,ms));
 function skSpk(x,y,n,spread,cols=['#1ee8ff','#ffe14d','#ff5a8a','#ffffff']){for(let k=0;k<n;k++){const p=document.createElement('i');p.className='skspk';p.style.background=cols[k%cols.length];p.style.left=x+'px';p.style.top=y+'px';document.body.append(p);
   const a=Math.random()*6.283,d=spread*(.35+Math.random()*.9);if(!p.animate){p.remove();continue}
   p.animate([{transform:'rotate(45deg) scale(1)',opacity:1},{transform:'translate('+Math.cos(a)*d+'px,'+(Math.sin(a)*d-16)+'px) rotate('+(45+Math.random()*300)+'deg) scale(.3)',opacity:0}],{duration:600+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>p.remove()}}
+// sound for the character reveal: plays straight to the speakers, since the game's music bus is faded out after a run
+const skA={out:null,buf:null,
+  o(){if(!ac)return null;try{if(ac.state=='suspended')ac.resume()}catch(e){}
+    if(!this.out){this.out=ac.createGain();this.out.gain.value=.6;this.out.connect(ac.destination);
+      const n=ac.sampleRate,b=ac.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;this.buf=b}
+    return this.out},
+  mf:m=>440*Math.pow(2,(m-69)/12),
+  tone(t,f,dur,type,vol,f2,att=.01){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(this.out);o.start(t);o.stop(t+dur+.05)},
+  nz(t,dur,f1,f2,vol,att,q=1.1){const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();s.buffer=this.buf;s.loop=true;bp.type='bandpass';bp.Q.value=q;
+    bp.frequency.setValueAtTime(f1,t);bp.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(bp);bp.connect(g);g.connect(this.out);s.start(t);s.stop(t+dur+.05)},
+  // a rising whoosh and tone while the silhouette charges up
+  rise(){if(!this.o())return;const t=ac.currentTime+.05;this.nz(t,1.5,250,7000,.16,1.38,.9);this.tone(t,160,1.5,'sine',.09,880,1.35);this.tone(t,240,1.5,'triangle',.04,1320,1.35)},
+  // the reveal: a deep boom, a bright burst and a sparkly major arpeggio
+  hit(){if(!this.o())return;const t=ac.currentTime+.01;
+    this.tone(t,140,.9,'sine',.55,38,.005);this.nz(t,.5,5000,700,.28,.005,.7);
+    [72,76,79,84,88,91].forEach((m,i)=>{this.tone(t+.04+i*.055,this.mf(m),1.1,'triangle',.1,0,.006);this.tone(t+.04+i*.055,this.mf(m+12),.6,'sine',.035,0,.004)});
+    [96,100,103].forEach((m,i)=>this.tone(t+.42+i*.09,this.mf(m),.8,'sine',.04,0,.004))},
+  // the glint each time the shine sweeps across
+  shine(v=1){if(!this.o())return;const t=ac.currentTime+.01;this.tone(t,this.mf(100),.4,'sine',.06*v,0,.003);this.tone(t+.07,this.mf(105),.5,'sine',.05*v,0,.003);this.tone(t+.14,this.mf(108),.45,'sine',.03*v,0,.003);this.nz(t,.25,9000,12000,.03*v,.02,2)},
+  whoosh(){if(!this.o())return;const t=ac.currentTime+.01;this.nz(t,.8,600,2600,.2,.35,.8);this.tone(t,900,.8,'sine',.04,260,.3)},
+  slam(){if(!this.o())return;const t=ac.currentTime+.005;this.tone(t,170,.45,'sine',.6,45,.004);this.nz(t,.25,2200,500,.3,.004,.8);this.tone(t+.05,this.mf(91),.7,'triangle',.07,0,.004);this.tone(t+.05,this.mf(96),.8,'sine',.05,0,.004)}
+};
 async function skReveals(){
   skBusy=true;
   try{while(skQ.length){const id=skQ[0],i=SKINS.findIndex(k=>k.id==id);if(i<0){skQ.shift();continue}await skRevealOne(i);skQ=skQ.filter(x=>x!=id);LS.set('pl_unlq',JSON.stringify(skQ))}}
@@ -1447,7 +1471,7 @@ function skRevealOne(i){return new Promise(done=>{
   const tmp=document.createElement('canvas');tmp.width=CW*dpr;tmp.height=CH*dpr;const tg=tmp.getContext('2d');
   const pc=typeof pal!='undefined'&&pal&&pal.pl?pal.pl:[255,209,102];
   let t0=performance.now(),rev=-1,parts3=[],hideSkin=false,alive=true,flashA=0;
-  requestAnimationFrame(()=>ov.classList.add('on'));
+  requestAnimationFrame(()=>ov.classList.add('on'));skA.rise();let shineN=-1;
   const frame=now=>{if(!alive)return;requestAnimationFrame(frame);const e=now-t0,t=now/1000;
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,CW,CH);
     if(!hideSkin){
@@ -1463,7 +1487,7 @@ function skRevealOne(i){return new Promise(done=>{
       if(k2<1){g.shadowColor=rev<0?'rgba(255,255,255,'+(.55+.35*pul)+')':'#fff';g.shadowBlur=(14+12*pul)*dpr;g.globalAlpha=1;g.drawImage(tmp,0,0);g.shadowBlur=0}
       if(k2>0){g.globalAlpha=k2;g.shadowColor='#ffe14d';g.shadowBlur=22*dpr*(1-k2*.5);g.drawImage(off,0,0);g.shadowBlur=0;g.globalAlpha=1-k2;g.drawImage(tmp,0,0);g.globalAlpha=1}
       // shine: a bright band sweeping across the shape, once on reveal and then every few seconds
-      const se=rev<0?-1:((now-rev)%2600)/700;
+      const se=rev<0?-1:((now-rev)%2600)/700;if(rev>=0){const sn=Math.floor((now-rev)/2600);if(sn!=shineN){shineN=sn;if(sn>0)skA.shine(.8)}}
       if(se>=0&&se<=1&&k2>0){tg.globalCompositeOperation='source-over';tg.clearRect(0,0,tmp.width,tmp.height);tg.drawImage(off,0,0);tg.globalCompositeOperation='source-atop';
         const bx=(-.3+se*1.6)*tmp.width,gr=tg.createLinearGradient(bx-60*dpr,0,bx+60*dpr,tmp.height*.6);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.85)');gr.addColorStop(1,'rgba(255,255,255,0)');
         tg.fillStyle=gr;tg.fillRect(0,0,tmp.width,tmp.height);tg.globalCompositeOperation='source-over';g.globalCompositeOperation='lighter';g.globalAlpha=.75;g.drawImage(tmp,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
@@ -1484,8 +1508,8 @@ function skRevealOne(i){return new Promise(done=>{
     rev=performance.now();flashA=.9;ov.classList.add('rev');
     for(let n=0;n<46;n++){const a=Math.random()*6.283,v=90+Math.random()*260;parts3.push({x:CW/2,y:CY,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,l:1,c:['#ffe14d','#1ee8ff','#ff5a8a','#ffffff'][n%4]})}
     if(ov.animate)ov.querySelector('.unl-in').animate([{transform:'scale(1)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:300});
-    try{if(typeof chime=='function')chime()}catch(e){}
-    await skSleep(300);ov.classList.add('t1');await skSleep(300);ov.classList.add('t2');await skSleep(350);ov.classList.add('t3');btn.focus({preventScroll:true});
+    skA.hit();setTimeout(()=>{if(alive&&!hideSkin)skA.shine(1)},380);
+    await skSleep(300);ov.classList.add('t1');await skSleep(300);ov.classList.add('t2');await skSleep(350);ov.classList.add('t3');btn.focus({preventScroll:true});skA.shine(.6);
   })();
   btn.addEventListener('click',async()=>{
     if(btn.disabled)return;btn.disabled=true;
@@ -1500,12 +1524,12 @@ function skRevealOne(i){return new Promise(done=>{
       if(Math.abs(row.scrollLeft-want)>2){row.scrollLeft=want;await skSleep(30)}
       await skSleep(120)}
     const cr=cv3.getBoundingClientRect(),sx=cr.left+cr.width/2,sy=cr.top+cr.height*CY/CH,sS=S*cr.width/CW;
-    hideSkin=true;ov.classList.add('out');
+    hideSkin=true;ov.classList.add('out');skA.whoosh();
     tile=row&&row.children[i];const tr=tile&&tile.firstChild.getBoundingClientRect();
     const finish=()=>{alive=false;ov.remove();if(row)row.style.scrollSnapType='';skQ=skQ.filter(x=>x!=k.id);LS.set('pl_unlq',JSON.stringify(skQ));chBuild([i]);const nt=$('chRow')&&$('chRow').children[i];
       if(nt&&nt.animate){nt.animate([{transform:'scale(1.35)',filter:'brightness(2.2)'},{transform:'scale(.9)',offset:.5},{transform:'scale(1)',filter:'none'}],{duration:420,easing:'cubic-bezier(.2,1.4,.4,1)'});
         const r2=nt.getBoundingClientRect();skSpk(r2.left+r2.width/2,r2.top+r2.height/2,28,80);bar.animate&&bar.animate([{transform:'none'},{transform:'translate(-4px,3px)'},{transform:'translate(4px,-2px)'},{transform:'translate(-2px,1px)'},{transform:'none'}],{duration:260})}
-      setTimeout(done,550)};
+      skA.slam();setTimeout(done,550)};
     const rr2=row&&row.getBoundingClientRect();
     if(!tr||!tr.width||tr.bottom<0||tr.top>innerHeight||tr.left<rr2.left-4||tr.right>rr2.right+4){await skSleep(300);finish();return}
     // the look shrinks and flies down into its spot
