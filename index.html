@@ -168,7 +168,7 @@ header,main{position:relative;z-index:1}
 .blocks i.piston{width:24px;height:13px;background:radial-gradient(circle at 4px 4px,#d4d9e3 1.4px,transparent 1.8px),radial-gradient(circle at 20px 4px,#d4d9e3 1.4px,transparent 1.8px),radial-gradient(circle at 4px 9px,#d4d9e3 1.4px,transparent 1.8px),radial-gradient(circle at 20px 9px,#d4d9e3 1.4px,transparent 1.8px),linear-gradient(90deg,transparent 11px,#0008 11px 13px,transparent 13px),#ff9f1c}
 /* three-column layout: blocks + goal | game | leaderboard, centered */
 header{max-width:1460px;margin:0 auto;justify-content:center}
-main{grid-template-columns:clamp(270px,24vw,370px) clamp(380px,40vw,600px) clamp(250px,22vw,340px);grid-template-areas:"l g r";justify-content:center;align-items:start;max-width:1460px;margin:0 auto}
+main{grid-template-columns:clamp(270px,24vw,370px) clamp(380px,40vw,600px) clamp(270px,24vw,370px);grid-template-areas:"l g r";justify-content:center;align-items:start;max-width:1460px;margin:0 auto}
 main>.cab{grid-area:g}
 main>.side-l{grid-area:l}
 main>.side-r{grid-area:r}
@@ -179,12 +179,22 @@ main>aside>*{flex-shrink:0}
 .side-l .blocks>div>span{min-height:34px;padding:4px 10px}
 .side-l .blocks .bh>span{min-height:28px}
 .side-l .goal{font-size:13px;line-height:1.5}
-.side-r #lb{flex:1 1 auto}
+.side-r #lb{flex:0 0 auto;align-content:start}
+.side-r #lb li{border:1.5px solid #ffffff38}.side-r #lb li:not(.me){background:#232428}
+main>.side-r{overflow:visible}
 .side-r h3{font-size:clamp(17px,1.35vw,22px);white-space:nowrap}
 .side-r .you{font-size:14px;gap:8px}.side-r .you>span{white-space:nowrap}
 .side-r .credit{margin-top:auto}
 @media(max-width:1180px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"g g" "l r";max-width:780px}main>aside{height:auto;min-height:0;overflow:visible}}
 @media(max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"g" "l" "r"}}
+/* end-of-run: score counts up, squeezes into a leaderboard box and flies onto the board */
+#oscore.cnt{animation:scglow 1.2s ease-in-out infinite;font-variant-numeric:tabular-nums}
+@keyframes scglow{0%,100%{text-shadow:0 0 10px #1ee8ff99,0 0 26px #1ee8ff55}50%{text-shadow:0 0 16px #ffe14dcc,0 0 38px #ff5a8a77}}
+.ov .fadeq{transition:opacity .35s ease}
+.ov .fadeq.hid{opacity:0;pointer-events:none}
+.scorefly{position:fixed;left:0;top:0;margin:0;padding:0;z-index:60;pointer-events:none;list-style:none;display:block}
+.scorefly li{border:1.5px solid #ffffff38;box-shadow:0 0 0 2px #1ee8ff,0 0 26px #1ee8ffaa,0 10px 30px #000a}
+.scspark{position:fixed;width:7px;height:7px;z-index:61;pointer-events:none;transform:rotate(45deg);border-radius:1px}
 </style>
 </head>
 <body>
@@ -901,14 +911,15 @@ function die(o){
   const x=laneCenter(lane),y=H*.82,c=o.st?pal.ghost:(pal[o.k]||[150,158,172]);
   for(let i=0;i<48;i++){const a=Math.random()*6.28,v=80+Math.random()*320;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:Math.random()<.5?pal.pl.slice():c.slice()})}
   const secs=Math.max(0,vnow()-bossSkip).toFixed(1),topBpm=Math.round(song.bpm*rate(lvl));
-  if(official){lbReveal=true;LS.set(OFF,JSON.stringify({s:score,l:lvl+1,d:dodged,secs,bpm:topBpm}));submit(score,lvl+1)}
+  if(official){lbReveal=true;flyMe=false;flyWait=null;lbHold=!!ready;LS.set(OFF,JSON.stringify({s:score,l:lvl+1,d:dodged,secs,bpm:topBpm}));submit(score,lvl+1)}
   setTimeout(()=>showOver(secs,topBpm),900);
 }
 function showOver(secs,topBpm){
   $('otag').textContent=official?'Official daily score':'Practice run';$('otag').className='tag'+(official?'':' prac');
   $('oscore').textContent=score.toLocaleString();
   $('odet').textContent='Level '+(lvl+1)+' · top speed '+topBpm+' bpm · '+dodged+' dodged · '+secs+'s';
-  $('over').hidden=false;$('share').focus();renderYou();
+  $('over').hidden=false;renderYou();
+  if(official&&lbHold)scoreIntro();else $('share').focus();
 }
 function move(to){if(st!='play')return;const nl=Math.max(0,Math.min(NL-1,to));if(nl!=lane)wobV+=Math.sign(nl-lane)*Math.min(14,7+3*Math.abs(nl-lane));lane=nl}
 cv.addEventListener('pointerdown',e=>{
@@ -1610,24 +1621,85 @@ const RANK_ICON=['<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="t
  '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="#f0b400"><path d="M9 21C4 18.5 2 13 4.5 6" fill="none" stroke="#c98a00" stroke-width="1.6" stroke-linecap="round"/><path d="M15 21c5-2.5 7-8 4.5-15" fill="none" stroke="#c98a00" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="3.6" cy="9" rx="1.4" ry="2.6" transform="rotate(-25 3.6 9)"/><ellipse cx="3.8" cy="14" rx="1.4" ry="2.6" transform="rotate(-50 3.8 14)"/><ellipse cx="6.6" cy="18.2" rx="1.4" ry="2.6" transform="rotate(-70 6.6 18.2)"/><ellipse cx="20.4" cy="9" rx="1.4" ry="2.6" transform="rotate(25 20.4 9)"/><ellipse cx="20.2" cy="14" rx="1.4" ry="2.6" transform="rotate(50 20.2 14)"/><ellipse cx="17.4" cy="18.2" rx="1.4" ry="2.6" transform="rotate(70 17.4 18.2)"/></svg>'];
 // The board stays locked until today's official run is done, then your row rises into its place.
 let lbReveal=false;
+// ---- end-of-run score flight (first official run of the day) ----
+let lbHold=false,flyMe=false,flyWait=null;
+function meReady(){if(flyWait){const f=flyWait;flyWait=null;f(true)}else flyMe=true}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function scSparks(x,y,n,spread){const cols=['#1ee8ff','#ffe14d','#ff5a8a','#ffffff'];
+  for(let k=0;k<n;k++){const p=document.createElement('i');p.className='scspark';p.style.background=cols[k%4];p.style.left=x+'px';p.style.top=y+'px';document.body.append(p);
+    const a=Math.random()*6.283,d=spread*(.4+Math.random()*.8);
+    p.animate([{transform:'rotate(45deg) scale(1)',opacity:1},{transform:'translate('+Math.cos(a)*d+'px,'+(Math.sin(a)*d-14)+'px) rotate('+(45+Math.random()*300)+'deg) scale(.4)',opacity:0}],{duration:650+Math.random()*450,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>p.remove()}}
+async function scoreIntro(){
+  const ov=$('over'),sc=$('oscore'),rest=[...ov.children].filter(e=>e!==sc),tgt=score;
+  rest.forEach(e=>e.classList.add('fadeq','hid'));
+  if(!sc.animate){rest.forEach(e=>e.classList.remove('hid'));lbHold=false;return}
+  // 1. count up with a glow, ticking pops along the way
+  sc.classList.add('cnt');sc.textContent='0';
+  sc.animate([{transform:'scale(.4)',opacity:0},{transform:'scale(1.1)',opacity:1,offset:.7},{transform:'scale(1)',opacity:1}],{duration:380,easing:'ease-out'});
+  await sleep(250);
+  await new Promise(res=>{const t0=performance.now(),D=1300;let lastPop=0;
+    const step=()=>{const k=Math.min(1,(performance.now()-t0)/D),e=1-Math.pow(1-k,3);sc.textContent=Math.round(tgt*e).toLocaleString();
+      if(k-lastPop>.18&&k<1){lastPop=k;sc.animate([{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:140})}
+      if(k<1)requestAnimationFrame(step);else res()};step()});
+  // 2. the final number slams in
+  const r0=sc.getBoundingClientRect();
+  sc.animate([{transform:'scale(1.45)',filter:'brightness(2)'},{transform:'scale(.94)',offset:.55},{transform:'scale(1)',filter:'none'}],{duration:420,easing:'cubic-bezier(.2,1.4,.4,1)'});
+  ov.animate([{transform:'none'},{transform:'translate(-5px,3px)'},{transform:'translate(5px,-2px)'},{transform:'translate(-2px,1px)'},{transform:'none'}],{duration:240});
+  scSparks(r0.left+r0.width/2,r0.top+r0.height/2,30,Math.max(90,r0.width*.6));
+  await sleep(900);
+  // 3. wait for your row on the board (it is posted while the score counts up)
+  const ok=await new Promise(res=>{if(flyMe){flyMe=false;res(true);return}flyWait=res;setTimeout(()=>{if(flyWait){flyWait=null;res(false)}},6000)});
+  const me=ok&&$('lb').querySelector('li.me');
+  if(me){me.style.visibility='hidden';me.style.display='';const mr=me.getBoundingClientRect();me.style.display='none';me.style.visibility='';
+    if(mr.width&&mr.bottom>0&&mr.top<innerHeight&&mr.right>0&&mr.left<innerWidth)await flyToBoard(sc,me);
+    else{lbHold=false;revealMe()}}
+  else{lbHold=false;renderLB()}
+  // 4. the score comes back on the game screen
+  await sleep(500);
+  sc.classList.remove('cnt');sc.textContent=tgt.toLocaleString();sc.style.opacity='';
+  sc.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.12)',opacity:1,offset:.6},{transform:'scale(1)',opacity:1}],{duration:420,easing:'ease-out'});
+  rest.forEach((e,i)=>setTimeout(()=>e.classList.remove('hid'),120+i*70));
+  setTimeout(()=>{if(!$('over').hidden)$('share').focus()},500);
+}
+function flyToBoard(sc,me){return new Promise(done=>{
+  const sr=sc.getBoundingClientRect(),cx=sr.left+sr.width/2,cy=sr.top+sr.height/2;
+  const fl=document.createElement('ol');fl.className='scorefly';const cl=me.cloneNode(true);cl.style.cssText='';fl.append(cl);document.body.append(fl);
+  const mr0=$('lb').getBoundingClientRect();fl.style.width=mr0.width+'px';
+  const fw=mr0.width,fh=cl.offsetHeight||mr0.height,x0=cx-fw/2,y0=cy-fh/2;
+  // squeeze: the big number shrinks away as the box grows out of it
+  const sq=sc.animate([{transform:'scale(1)',opacity:1},{transform:'scale(.35,.5)',opacity:0}],{duration:320,easing:'ease-in',fill:'forwards'});sq.onfinish=()=>{sc.style.opacity='0';sq.cancel()};
+  fl.animate([{transform:'translate('+x0+'px,'+y0+'px) scale(1.5,.2)',opacity:0},{transform:'translate('+x0+'px,'+y0+'px) scale(1.08)',opacity:1,offset:.7},{transform:'translate('+x0+'px,'+y0+'px) scale(1)',opacity:1}],{duration:380,easing:'ease-out',fill:'forwards'});
+  scSparks(cx,cy,14,70);
+  setTimeout(()=>{
+    lbHold=false;
+    revealMe((meEl,land)=>{
+      const mr=meEl.getBoundingClientRect(),x1=mr.left,y1=mr.top,mx=(x0+x1)/2,my=Math.min(y0,y1)-70;
+      fl.style.width=mr.width+'px';
+      const tr=fl.animate([{transform:'translate('+x0+'px,'+y0+'px) scale(1) rotate(0deg)'},{transform:'translate('+mx+'px,'+my+'px) scale(.92) rotate(-6deg)',offset:.5},{transform:'translate('+x1+'px,'+y1+'px) scale(1) rotate(0deg)'}],{duration:640,easing:'cubic-bezier(.45,0,.25,1)',fill:'forwards'});
+      const trail=setInterval(()=>{const b=fl.getBoundingClientRect();scSparks(b.left+b.width/2,b.top+b.height/2,2,26)},50);
+      tr.onfinish=()=>{clearInterval(trail);fl.remove();land();setTimeout(done,700)};
+    });
+  },560);
+})}
+
 function renderLB(){
   const unlocked=!!LS.get(OFF),ol=$('lb');
   $('lblock').hidden=unlocked;ol.hidden=!unlocked;
   renderRows();
   if(!unlocked){const n=rows.length;$('lbnote').textContent=n?n+' player'+(n>1?'s have':' has')+' played today.':'Nobody has played today yet.';return}
-  if(lbReveal&&ol.querySelector('li.me')){lbReveal=false;revealMe()}
+  if(lbReveal&&ol.querySelector('li.me')){lbReveal=false;if(lbHold){ol.querySelector('li.me').style.display='none';meReady()}else revealMe()}
+  else if(lbHold){const m=ol.querySelector('li.me');if(m)m.style.display='none'}
 }
-function revealMe(){
+function revealMe(fly){
   // "side slam": the gap opens, your row slams in from the side with a flash, a small shake, confetti and a rank badge
-  const ol=$('lb'),me=ol.querySelector('li.me');if(!me||!me.animate)return;
+  const ol=$('lb'),me=ol.querySelector('li.me');if(!me||!me.animate)return;me.style.display='';
   const items=[...ol.children],idx=items.indexOf(me),h=me.offsetHeight+4,below=items.slice(idx+1),A=(el,f,o)=>el.animate(f,{fill:'none',...o});
   ol.style.position='relative';me.style.position='relative';me.style.opacity='0';
   const hold=below.map(li=>li.animate([{transform:'translateY('+(-h)+'px)'},{transform:'translateY('+(-h)+'px)'}],{duration:250,fill:'forwards'}));
   setTimeout(()=>{
     hold.forEach(a=>a.cancel());below.forEach(li=>A(li,[{transform:'translateY('+(-h)+'px)'},{transform:'none'}],{duration:300,easing:'ease-out'}));
     setTimeout(()=>{
-      me.style.opacity='';
-      A(me,[{transform:'translateX(-120%) skewX(-18deg)',opacity:0},{transform:'translateX(6%) skewX(6deg)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.3,.9,.4,1)'}).onfinish=()=>{
+      const land=()=>{me.style.opacity='';
         const f=document.createElement('span');f.className='lbflash';me.append(f);A(f,[{opacity:.9},{opacity:0}],{duration:350}).onfinish=()=>f.remove();
         A(ol,[{transform:'none'},{transform:'translate(-4px,2px)'},{transform:'translate(4px,-2px)'},{transform:'translate(-2px,1px)'},{transform:'none'}],{duration:260});
         me.classList.add('rise');setTimeout(()=>me.classList.remove('rise'),2200);
@@ -1637,6 +1709,8 @@ function revealMe(){
         const b=document.createElement('span');b.className='lbrank';b.textContent='#'+(idx+1);me.append(b);
         A(b,[{transform:'scale(.3)',opacity:0},{transform:'scale(1.15)',opacity:1,offset:.25},{transform:'scale(1)',opacity:1,offset:.4},{transform:'scale(1)',opacity:1,offset:.85},{transform:'translateY(-8px)',opacity:0}],{duration:1900}).onfinish=()=>b.remove();
       };
+      if(fly)fly(me,land);
+      else{me.style.opacity='';A(me,[{transform:'translateX(-120%) skewX(-18deg)',opacity:0},{transform:'translateX(6%) skewX(6deg)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.3,.9,.4,1)'}).onfinish=land}
     },120);
   },250);
 }
