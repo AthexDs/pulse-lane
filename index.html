@@ -787,7 +787,7 @@ function checkMile(){
 }
 // ---- Power-ups: spend 10 meter for a random one ----
 const DRILL_L=20,DRILL_HOLD=15000,DRILL_CD=30000,DRILL_PTS=500;let drill=null,drillNext=-1e9;
-const MAGNET_MS=10000,MAGNET_CD=30000,MAG_FLY=220,MAG_REACH=.55;let magnetEnd=-1e9,magHum=null;
+const MAGNET_MS=10000,MAGNET_CD=30000,MAG_FLY=260,MAG_REACH=.3,MAG_LANES=3;let magnetEnd=-1e9,magHum=null;
 const CHARGE=10,GEM_WIN=.13,DOUBLE_MS=15000,SHIELD_MS=30000,BOOST_MS=3000,INV_SHIELD=2000,INV_BOOST=1500;
 // Power-ups stack: different ones run together, a repeat refreshes its timer, Boost pauses the others'
 // countdowns, and Boost during Boost carries you further.
@@ -801,6 +801,8 @@ function pop(txt,c){pops.push({txt,c,at:performance.now(),x:laneCenter(lane)})}
 const warpW=(e,D)=>{const h=D-RAMP_DN;if(e<RAMP_UP)return e*e/(2*RAMP_UP);if(e<=h)return RAMP_UP/2+(e-RAMP_UP);const x=Math.min(e,D)-h;return RAMP_UP/2+(h-RAMP_UP)+x-x*x/(2*RAMP_DN)};
 const warpAt=(e,D)=>e<RAMP_UP?e/RAMP_UP:e>D-RAMP_DN?Math.max(0,(D-e)/RAMP_DN):1;
 const boostPos=(b,e)=>b.vt0+e+b.kk*warpW(e,b.D);
+// a boost never flies into a break level: it stops right where the break begins, so you get the whole break (and its pick at level 20+)
+function capBreak(from,target){const L0=Math.max(0,levelOf(curBarAt(Math.max(0,from))));for(let L=L0+1;L<L0+4;L++){ensureLvl(L+1);const s=barStart(lvlStart[L]);if(s>=target)break;if(isBreak(L))return Math.max(from,s-.05)}return target}
 function midNextLevel(at){const L=Math.max(0,levelOf(curBarAt(Math.max(0,at))));ensureLvl(L+2);if(L+1==BOSS_L||L==BOSS_L)return barStart(lvlStart[BOSS_L])-.3;const a=barStart(lvlStart[L+1]),c=barStart(lvlStart[L+2]);return a+(c-a)/2}
 // draws centered text that always fits inside the game box: shrinks it, or splits long text over two lines
 function fitText(txt,x,y,size,fam,maxW){
@@ -830,7 +832,7 @@ function drawMagnet(px,py,sz,nowMs,lw){
   const left=pws.magnet.until-nowMs,fade=left<2000&&Math.floor(nowMs/120)%2==0?.45:1,hitY=H*.82,ly=hitY+lw*.42;
   cx.save();cx.lineWidth=2;
   // wavy rings rolling outward from the character
-  for(let i=0;i<3;i++){const ph=((nowMs/900)+i/3)%1,r=sz*(.75+1.5*ph),a=(1-ph)*.75*fade;
+  for(let i=0;i<3;i++){const ph=((nowMs/900)+i/3)%1,r=sz*(.75+2.6*ph),a=(1-ph)*.75*fade;
     cx.strokeStyle=i%2?`rgba(170,120,255,${a})`:`rgba(110,210,255,${a})`;cx.beginPath();
     for(let k=0;k<=48;k++){const an=k/48*Math.PI*2,rr2=r+Math.sin(an*8+nowMs/110+i)*3*(1-ph);const x=px+Math.cos(an)*rr2,y=py+Math.sin(an)*rr2*.92;k?cx.lineTo(x,y):cx.moveTo(x,y)}
     cx.stroke()}
@@ -911,7 +913,7 @@ function usePower(){
   if(boss&&boss.intro)return;
   if(meter<CHARGE){say('Need '+CHARGE+' cubes for a power-up','top',[255,255,255]);return}
   if(frozen)return;
-  const now=performance.now(),pool=boss?['shield']:['double','shield','boost'];
+  const now=performance.now(),pool=boss?['shield']:isBreak(lvl)?['double','shield']:['double','shield','boost'];
   if(lvl>=LASER_L&&now-lastLaser>=(boss?BOSS_LASER_CD:LASER_CD)&&!laser)pool.push('laser');
   // Magnet: from level 11, 10 s long, then 30 s before it can come up again
   if(!boss&&lvl>=LASER_L&&!pws.magnet&&now-magnetEnd>=MAGNET_CD)pool.push('magnet');
@@ -926,13 +928,15 @@ function usePower(){
   if(k=='boost'){
     score+=BOOST_PTS;pop('+'+BOOST_PTS,[255,70,60]);
     const b=pws.boost;
-    if(!b){const vt0=vnow(),D=BOOST_MS/1000,target=midNextLevel(vt0);
+    if(!b){const vt0=vnow(),target=capBreak(vt0,midNextLevel(vt0)),D=Math.min(BOOST_MS/1000,Math.max(.25,target-vt0));
       pws.boost={start:now,D,vt0,target,kk:Math.max(0,(target-vt0-D)/warpW(D,D)),riffT:0,riffI:0};say('BOOST','bottom',[255,70,60])}
     else{
       // extend: 3 s longer and one more "next level and a half" further, continuing smoothly from here
-      const e=(now-b.start)/1000,p1=boostPos(b,e),D=b.D+BOOST_MS/1000,target=midNextLevel(b.target);
-      const kk=Math.max(0,(target-D-p1+e)/(warpW(D,D)-warpW(e,D)));
-      Object.assign(b,{D,target,kk,vt0:p1-e-kk*warpW(e,D)});say('BOOST +','bottom',[255,70,60]);
+      const e=(now-b.start)/1000,p1=boostPos(b,e),target=capBreak(p1,midNextLevel(b.target));let D=b.D+BOOST_MS/1000;
+      // a break is coming up before the full extra distance: just ride at song speed until it starts
+      if(target-p1<D-e){D=e+Math.max(.25,target-p1);Object.assign(b,{D,target,kk:0,vt0:p1-e})}
+      else{const kk=Math.max(0,(target-D-p1+e)/(warpW(D,D)-warpW(e,D)));
+      Object.assign(b,{D,target,kk,vt0:p1-e-kk*warpW(e,D)})}say('BOOST +','bottom',[255,70,60]);
     }
     boostSfx();
   }
@@ -1798,8 +1802,8 @@ function frameBody(nowMs){
     if(drill)updateDrill(vt,dt,nowMs);
     obs=obs.filter(o=>o.t1>vt-1);
     for(const gm of gems){
-      // Magnet: cubes in your lane or the lanes beside it fly to you once they are in the lower part of the screen
-      if(!gm.done&&pws.magnet&&!boost&&!gm.pull&&Math.abs(gm.lane-lane)<=1&&1-(gm.t-vt)/gm.a>=MAG_REACH&&vt<=gm.t+GEM_WIN){gm.pull=nowMs;gm.pp=Math.max(0,1-(gm.t-vt)/gm.a);magTick()}
+      // Magnet: cubes in any lane fly to you once they are about a third of the way down the screen
+      if(!gm.done&&pws.magnet&&!boost&&!gm.pull&&Math.abs(gm.lane-lane)<=MAG_LANES&&1-(gm.t-vt)/gm.a>=MAG_REACH&&vt<=gm.t+GEM_WIN){gm.pull=nowMs;gm.pp=Math.max(0,1-(gm.t-vt)/gm.a);magTick()}
       if(gm.pull&&!gm.done){if(nowMs-gm.pull>=MAG_FLY)collectGem(gm,dbl);continue}
       if(gm.done||gm.t-GEM_WIN>vt)continue;
       if(boost){gm.done=1;continue}
