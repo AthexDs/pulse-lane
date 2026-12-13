@@ -303,6 +303,7 @@ li .n .ic svg{margin:0 auto}
     <div class="blocks" role="table" aria-label="Blocks and the level they first appear">
       <div class="bh" role="row"><span role="columnheader"></span><span role="columnheader">Block</span><span role="columnheader">Appears</span></div>
       <div class="br" role="row"><span class="ic" role="cell"><i id="lgG" class="cube"></i></span><span role="cell">Collectable cube</span><span class="lv" role="cell">Level 1+</span></div>
+      <div class="br" role="row"><span class="ic" role="cell"><b style="color:#ffd23a;text-shadow:0 0 6px #ffcf33;font-size:17px;line-height:1">★</b></span><span role="cell">Falling star: +500, +5 meter</span><span class="lv" role="cell">Level 31+</span></div>
       <div class="br" role="row"><span class="ic" role="cell"><i id="lgR"></i></span><span role="cell">Regular block</span><span class="lv" role="cell">Level 1+</span></div>
       <div class="br" role="row"><span class="ic" role="cell"><i id="lgW" class="wide"></i></span><span role="cell">Wide block</span><span class="lv" role="cell">Level 6+</span></div>
       <div class="br" role="row"><span class="ic" role="cell"><i id="lgL" class="long"></i></span><span role="cell">Long block</span><span class="lv" role="cell">Level 16+</span></div>
@@ -788,6 +789,8 @@ function checkMile(){
 // ---- Power-ups: spend 10 meter for a random one ----
 const DRILL_L=20,DRILL_HOLD=15000,DRILL_CD=30000,DRILL_PTS=500;let drill=null,drillNext=-1e9;
 const MAGNET_MS=10000,MAGNET_CD=30000,MAG_FLY=260,MAG_REACH=.3,MAG_LANES=3;let magnetEnd=-1e9,magHum=null;
+// Falling star (level 31+): drifts down one lane at its own slow, steady speed; its lane is kept clear for the moment it reaches you
+const STAR_L=30,STAR_FALL=4.8,STAR_PTS=500,STAR_METER=5;let stars=[],starNext=0;
 const CHARGE=10,GEM_WIN=.13,DOUBLE_MS=15000,SHIELD_MS=30000,BOOST_MS=3000,INV_SHIELD=2000,INV_BOOST=1500;
 // Power-ups stack: different ones run together, a repeat refreshes its timer, Boost pauses the others'
 // countdowns, and Boost during Boost carries you further.
@@ -957,13 +960,26 @@ function fireLaser(now){
 function endBoost(now){const b=pws.boost;t0=ac.currentTime-lat()-boostPos(b,b.D);nextT=t0+stepTime(stepI);invUntil=now+INV_BOOST;delete pws.boost;boostEndSfx()}
 const lat=()=>ac?(ac.outputLatency||ac.baseLatency||0):0;
 const vnow=()=>ac.currentTime-lat()-t0;
+const starBlocks=(q,t,t1)=>stars.some(s=>!s.gone&&s.lane>=q.lane&&s.lane<q.lane+(q.w||1)&&s.T>t-.45&&s.T<t1+.45);
+function starSpawn(nowMs,vt){if(lvl<STAR_L||boss||isBreak(lvl)||lvl>=BOSS_L&&lvl<=SPECIAL_L)return;if(!starNext){starNext=nowMs+4000+Math.random()*6000;return}if(nowMs<starNext)return;
+  starNext=nowMs+12000+Math.random()*12000;const T=vt+STAR_FALL;let b=curBarAt(Math.max(0,vt));while(barStart(b+1)<=T)b++;const LT=levelOf(b);if(LT==BOSS_L||LT==SPECIAL_L)return;
+  stars.push({lane:Math.floor(Math.random()*NL),p:-.08,T,born:nowMs,gone:0,got:0,spin:Math.random()*6})}
+function starSfx(){if(!ac)return;const t=ac.currentTime,r=song.root+60;[0,4,7,12,16,19,24].forEach((n,i)=>saw(t+i*.045,r+n,.07,.002,.35,9000,master,[-6,6]));noise(t,'highpass',9000,.05,.5)}
+// a soft shimmering hum while a star is falling: two warm detuned tones with a gentle wobble, faded in and out
+let starHum=null;
+function starHumOn(){if(!ac||starHum)return;const t=ac.currentTime,g=ac.createGain(),fl=ac.createBiquadFilter(),lfo=ac.createOscillator(),lg=ac.createGain();
+  fl.type='lowpass';fl.frequency.value=1400;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.022,t+.6);g.connect(master);fl.connect(g);
+  lfo.frequency.value=6;lg.gain.value=.009;lfo.connect(lg);lg.connect(g.gain);lfo.start(t);
+  const os=[[hz(song.root+24),-6],[hz(song.root+24),6],[hz(song.root+31),0],[hz(song.root+36),3]].map(([fq,d],i)=>{const o=ac.createOscillator();o.type=i==3?'sine':'triangle';o.frequency.value=fq;o.detune.value=d;o.connect(fl);o.start(t);return o});
+  starHum={g,os:[...os,lfo]}}
+function starHumOff(){if(!starHum||!ac){starHum=null;return}const t=ac.currentTime;starHum.g.gain.cancelScheduledValues(t);starHum.g.gain.setTargetAtTime(0,t,.12);starHum.os.forEach(o=>o.stop(t+.8));starHum=null}
 function sched(){
   riff();bossMusic();
   while(nextT<ac.currentTime+.15){if(!boosting()&&!frozen&&!boss&&nextT>=ac.currentTime-.03)playStep(stepI,nextT);stepI++;nextT=t0+stepTime(stepI)}
   const horizon=vnow()+SMASH_WARN+.6;
   while(barStart(genTo)<horizon){
     const B=bar(genTo),L=Math.max(0,B.L);
-    for(const o of B.obs){const t=stepTime(genTo*16+o.s);for(const q of o.ps){const a=BASE_APPR/rate(L);let t1=q.t1??t;if(q.k=='sq'){const lw=laneW(),bw=lw*.92+lw+gapW();t1=Math.min(t1,t+Math.max(0,bw-lw*.55)/(H*.82)*a)}obs.push({t,t1,lane:q.lane,w:q.w,k:q.k,st:q.st,g:q.g,pb:q.pb,pd:q.pd,L,a,done:0})}}
+    for(const o of B.obs){const t=stepTime(genTo*16+o.s);for(const q of o.ps){const a=BASE_APPR/rate(L);let t1=q.t1??t;if(q.k=='sq'){const lw=laneW(),bw=lw*.92+lw+gapW();t1=Math.min(t1,t+Math.max(0,bw-lw*.55)/(H*.82)*a)}if(starBlocks(q,t,t1))continue;obs.push({t,t1,lane:q.lane,w:q.w,k:q.k,st:q.st,g:q.g,pb:q.pb,pd:q.pd,L,a,done:0})}}
     if(B.choice){const t=stepTime(genTo*16+B.choice.s),g={taken:0},until=breakEnd(L)-.25;if(B.choice.meter>=0)specials.push({t,until,lane:B.choice.meter,k:'meter',g,a:BASE_APPR/rate(L),done:0});specials.push({t,until,lane:B.choice.life,k:'life',g,a:BASE_APPR/rate(L),done:0})}
     for(const gm of B.gems)gems.push({t:stepTime(genTo*16+gm.s),lane:gm.lane,a:BASE_APPR/rate(L),done:0});
     genTo++;
@@ -974,7 +990,7 @@ function start(){try{$("cab").scrollIntoView({block:"nearest",behavior:"smooth"}
   if(!ac)initAudio();ac.resume();
   master.gain.cancelScheduledValues(ac.currentTime);master.gain.setValueAtTime(.75,ac.currentTime);
   official=!LS.get(OFF);
-  t0=ac.currentTime+.25;nextT=t0;stepI=0;genTo=0;obs=[];gems=[];meter=0;meterFlash=-9;pws={};humOff();magOff();magnetEnd=-1e9;drill=null;drillNext=-1e9;lastMile=0;disco=false;rainbow=false;boss=null;bossDone=false;bossSkip=0;skRun={pw:0,laser:0,boost:0,maxL:1,boss:false};$('hs').classList.remove('gold','diamond','mile','rainbow','alarm');$('spark').classList.remove('on');pops=[];invUntil=0;banner=null;trail=[];laser=null;lastLaser=-1e9;lives=0;frozen=null;specials=[];cv.style.filter='';parts=[];score=0;dodged=0;lvl=0;lane=1;laneX=1;shownL=0;flashAt=-9;
+  t0=ac.currentTime+.25;nextT=t0;stepI=0;genTo=0;obs=[];gems=[];stars=[];starNext=0;meter=0;meterFlash=-9;pws={};humOff();magOff();starHumOff();magnetEnd=-1e9;drill=null;drillNext=-1e9;lastMile=0;disco=false;rainbow=false;boss=null;bossDone=false;bossSkip=0;skRun={pw:0,laser:0,boost:0,maxL:1,boss:false};$('hs').classList.remove('gold','diamond','mile','rainbow','alarm');$('spark').classList.remove('on');pops=[];invUntil=0;banner=null;trail=[];laser=null;lastLaser=-1e9;lives=0;frozen=null;specials=[];cv.style.filter='';parts=[];score=0;dodged=0;lvl=0;lane=1;laneX=1;shownL=0;flashAt=-9;
   st='play';$('start').hidden=true;$('over').hidden=true;$('copied').textContent='';
   clearInterval(timer);timer=setInterval(sched,25);sched();cv.focus();
 }
@@ -987,7 +1003,7 @@ function die(o){
     master.gain.setTargetAtTime(.12,ac.currentTime,.1);
     return;
   }
-  humOff();magOff();drill=null;st='dead';deadAt=performance.now();clearInterval(timer);
+  humOff();magOff();starHumOff();drill=null;st='dead';deadAt=performance.now();clearInterval(timer);
   skSt.deaths++;if(o&&o.k=='smash')skSt.smashed++;skRun.maxL=Math.max(skRun.maxL,lvl+1);skRunEnd();
   master.gain.setTargetAtTime(0,ac.currentTime,.15);
   const x=laneCenter(lane),y=H*.82,c=o.st?pal.ghost:(pal[o.k]||[150,158,172]);
@@ -1257,6 +1273,10 @@ function makeWave(T){
     // pincer: middle pair and outer pair at different times
     const inFirst=Math.random()<.5;for(const l of [1,2])lands.push([l,inFirst?T:T+g]);for(const l of [0,3])lands.push([l,inFirst?T+g:T]);
   }
+  // a lane never starts a new countdown while an earlier Lane Smasher in it is still on its way down:
+  // if any lane is still busy, the whole wave waits until that smasher has hit the line and lifted
+  let sh=0;for(const [l,t] of lands){let pe=-1e9;for(const o of obs)if(o.boss&&o.k=='smash'&&o.lane==l)pe=Math.max(pe,o.t1);sh=Math.max(sh,pe+.15-(t-warn))}
+  if(sh>0)for(const x of lands)x[1]+=sh;
   // every Lane Smasher warning sign counts down 3, 2, 1 to its own landing, so you can read which lane is hit first
   const times=[...new Set(lands.map(x=>x[1]))].sort((p,q)=>p-q);
   for(const [l,t] of lands)obs.push({t,t1:t+BOSS_HOLD,lane:l,w:1,k:'smash',L,a,warn,done:0,boss:1,seq:times.length>1?times.indexOf(t)+1:0});
@@ -1812,6 +1832,13 @@ function frameBody(nowMs){
       else if(vt>gm.t+GEM_WIN)gm.done=1;
     }
     gems=gems.filter(gm=>gm.t>vt-1);
+    starSpawn(nowMs,vt);
+    if(stars.some(s=>!s.got&&!s.gone&&s.p<1)){if(!starHum)starHumOn()}else if(starHum)starHumOff();
+    for(const s of stars){if(s.got)continue;const p0=s.p;s.p+=dt/STAR_FALL;const win=GEM_WIN/STAR_FALL;
+      if(!s.gone&&s.p>=1-win&&s.p<=1+win&&lane==s.lane){s.got=nowMs;const g=STAR_PTS*(dbl?2:1);score+=g;pop('+'+g+' ★',[255,225,77]);const m0=meter;meter=Math.min(METER_MAX,meter+STAR_METER);if(m0<METER_MAX&&meter==METER_MAX)meterFlash=nowMs;starSfx();
+        for(let i=0;i<36;i++){const a=Math.random()*6.28,v=80+Math.random()*260;parts.push({x:laneCenter(lane),y:H*.82,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,l:.9,c:i%3?[255,225,77]:[255,255,255]})}}
+      else if(!s.gone&&s.p>1+win)s.gone=1}
+    stars=stars.filter(s=>s.got?nowMs-s.got<400:s.p<1.4);
     for(const q of specials){
       if(q.done||q.t-GEM_WIN*1.5>vt)continue;
       if(boost||q.g.taken){q.done=1;q.gone=q.gone??vt;continue}
@@ -1903,6 +1930,17 @@ function frameBody(nowMs){
     }
     cx.globalAlpha=1;
   }
+  // falling stars: spinning, shining, glowing, the size of a cube
+  for(const s of stars){const x=laneCenter(s.lane),y=Math.min(s.p,1.4)*hitY,z=lw*.17,R=z*1.2,tt=nowMs/1000;let a=s.gone?Math.max(0,1-(s.p-1)*4):1,sc=1;
+    if(s.got){const k=(nowMs-s.got)/400;a=1-k;sc=1+k*1.4}if(a<=0||y<-R*3)continue;
+    cx.save();cx.globalAlpha=a;cx.translate(x,s.got?hitY:y);
+    cx.globalCompositeOperation='lighter';const tr=cx.createLinearGradient(0,-R*7,0,0);tr.addColorStop(0,'rgba(255,225,77,0)');tr.addColorStop(1,'rgba(255,225,77,.35)');cx.fillStyle=tr;cx.beginPath();cx.moveTo(-R*.45,0);cx.lineTo(0,-R*7);cx.lineTo(R*.45,0);cx.fill();
+    const pu=.75+.25*Math.sin(tt*5+s.spin),gr=cx.createRadialGradient(0,0,R*.2,0,0,R*3.2*sc);gr.addColorStop(0,`rgba(255,235,140,${.75*pu})`);gr.addColorStop(.45,`rgba(255,190,40,${.28*pu})`);gr.addColorStop(1,'rgba(255,170,0,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(0,0,R*3.2*sc,0,7);cx.fill();
+    const sh=(tt*1.3+s.spin)%2.2;if(sh<.5){const k=Math.sin(sh/.5*Math.PI),L2=R*2.6*k;cx.strokeStyle=`rgba(255,255,255,${.85*k})`;cx.lineWidth=1.5;cx.beginPath();cx.moveTo(-L2,0);cx.lineTo(L2,0);cx.moveTo(0,-L2);cx.lineTo(0,L2);cx.stroke()}
+    cx.globalCompositeOperation='source-over';cx.rotate(tt*2.2+s.spin);cx.scale(sc,sc);
+    const st5=(r1,r2)=>{cx.beginPath();for(let i=0;i<10;i++){const an=-Math.PI/2+i*Math.PI/5,r=i%2?r2:r1;cx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}cx.closePath()};
+    st5(R*1.08,R*.5);cx.fillStyle='#c98a00';cx.fill();st5(R,R*.45);const sg=cx.createLinearGradient(-R,-R,R,R);sg.addColorStop(0,'#fff6b8');sg.addColorStop(.5,'#ffd23a');sg.addColorStop(1,'#ffab00');cx.fillStyle=sg;cx.fill();
+    cx.fillStyle='rgba(255,255,255,.85)';cx.beginPath();cx.ellipse(-R*.18,-R*.3,R*.16,R*.09,-.6,0,7);cx.fill();cx.restore()}
   for(const gm of gems){
     if(gm.done==2)continue;
     const p=1-(gm.t-vt)/gm.a;if(p<0&&!gm.pull)continue;
