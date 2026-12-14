@@ -300,6 +300,15 @@ li .n .ic{margin-right:4px}
 #lb li .s,.scorefly li .s{padding-left:12px}
 @media(min-width:1181px){main{grid-template-columns:clamp(250px,22vw,350px) clamp(380px,40vw,600px) clamp(290px,26vw,420px)}}
 </style>
+<style id="sr-css">
+.srb{font:600 13px Outfit,sans-serif;padding:6px 14px;border-radius:99px;border:1.5px solid #ffffff55;background:#0b1f20cc;color:#fff;cursor:pointer;box-shadow:none}
+.srb:hover{background:#163c3ecc}
+#srBox{position:absolute;inset:12px;z-index:30;display:flex;flex-direction:column;gap:8px;background:#0b1416f2;border:1.5px solid #ffffff40;border-radius:14px;padding:12px;text-align:left}
+#srBox[hidden]{display:none}
+#srTxt{flex:1;margin:0;overflow:auto;font:11.5px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#d8f6f4;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text;touch-action:pan-y}
+.srrow{display:flex;gap:8px;justify-content:center}
+.cab.sr-open .pzc{display:none!important}
+</style>
 </head>
 <body>
 <header>
@@ -318,6 +327,8 @@ li .n .ic{margin-right:4px}
     <div class="ov" id="pause" hidden>
       <h2>Game Paused</h2>
       <button id="resume" type="button">Resume game</button>
+      <button id="srBtn" class="srb" type="button">Sound report</button>
+      <div id="srBox" hidden><pre id="srTxt"></pre><div class="srrow"><button id="srCopy" class="srb" type="button">Copy report</button><button id="srClose" class="srb" type="button">Close</button></div></div>
     </div>
     <div class="ov" id="start">
       <h2>Today's track</h2>
@@ -1045,7 +1056,7 @@ function starHumOn(){if(!ac||starHum)return;const t=ac.currentTime,g=ac.createGa
   starHum={g,os:[...os,lfo]}}
 function starHumOff(){if(!starHum||!ac){starHum=null;return}const t=ac.currentTime;starHum.g.gain.cancelScheduledValues(t);starHum.g.gain.setTargetAtTime(0,t,.12);starHum.os.forEach(o=>o.stop(t+.8));starHum=null}
 function sched(){
-  riff();bossMusic();
+  bossMusic();
   while(nextT<ac.currentTime+.15){if(!boosting()&&!frozen&&!boss&&nextT>=ac.currentTime-.03)playStep(stepI,nextT);stepI++;nextT=t0+stepTime(stepI)}
   const horizon=vnow()+SMASH_WARN+.6;
   while(barStart(genTo)<horizon){
@@ -2207,10 +2218,49 @@ requestAnimationFrame(frame);
 // Pausing suspends the audio clock, so the song, the blocks and the boss all stand still; every real-time timer
 // (power-ups, cooldowns, boost, the boss) is moved forward by the length of the pause when play starts again.
 // Resuming counts down 3, 2, 1 with no invincibility afterwards.
+// ---- Sound report (pause screen): which part of the game made each sound, per level and per break ----
+const PL_BUILD='2026-12-14 r3 (no boost beat)';
+const SR={ctx:null,segs:[],cur:null,an:null,td:null,fd:null,act:0,lastSt:'idle'};
+{const W=(n,f)=>function(...a){const p=SR.ctx;SR.ctx=n;try{return f.apply(this,a)}finally{SR.ctx=p}};
+ const K=(n,f)=>function(...a){const s=SR.cur;if(s&&st=='play'){const k=(SR.ctx||'other')+' '+n;s.k[k]=(s.k[k]||0)+1}return f.apply(this,a)};
+ playStep=W('song',playStep);playBreak=W('break music',playBreak);riff=W('boost beat',riff);bossMusic=W('boss music',bossMusic);
+ boostSfx=W('boost whoosh',boostSfx);boostEndSfx=W('boost end',boostEndSfx);powerSfx=W('power-up',powerSfx);smashThud=W('smasher slam',smashThud);
+ chime=W('cube chime',chime);pickSfx=W('pickup',pickSfx);starSfx=W('star',starSfx);starHumOn=W('star hum',starHumOn);humOn=W('shield hum',humOn);
+ magOn=W('magnet hum',magOn);magTick=W('magnet',magTick);laserSfx=W('laser',laserSfx);drillSfx=W('drill',drillSfx);gridSfx=W('laser grid',gridSfx);
+ clankSfx=W('clank',clankSfx);crunchSfx=W('crunch',crunchSfx);pistonSfx=W('piston',pistonSfx);reformSfx=W('revive',reformSfx);
+ kick=K('kick',kick);nKick=K('kick',nKick);if(typeof bkick=='function')bkick=K('kick',bkick);sub=K('bass',sub);nBass=K('bass',nBass);
+ const o=AudioScheduledSourceNode.prototype.start;
+ AudioScheduledSourceNode.prototype.start=function(...a){try{if(st=='play'&&SR.cur){const k=SR.ctx||'other';SR.cur.n[k]=(SR.cur.n[k]||0)+1}SR.act++;this.addEventListener('ended',()=>SR.act--,{once:true})}catch(e){}return o.apply(this,a)};
+ const segFor=()=>{const L=Math.max(0,lvl),key=(isBreak(L)?'Break ':'Level ')+(L+1)+(L==BOSS_L&&boss?' boss':'');
+   if(!SR.cur||SR.cur.key!=key){SR.cur={key,brk:isBreak(L),n:{},k:{},f:0,rms:0,bass:0,peak:0,boost:0};SR.segs.push(SR.cur);if(SR.segs.length>40)SR.segs.shift()}return SR.cur};
+ setInterval(()=>{if(st=='play'&&SR.lastSt!='play'){SR.segs=[];SR.cur=null}SR.lastSt=st;if(st!='play'||pz||!ac||!master)return;
+   if(!SR.an){SR.an=ac.createAnalyser();SR.an.fftSize=2048;master.connect(SR.an);fx.connect(SR.an);SR.td=new Float32Array(2048);SR.fd=new Uint8Array(1024)}
+   const s=segFor();SR.an.getFloatTimeDomainData(SR.td);let q=0,m=0;for(const x of SR.td){q+=x*x;m=Math.max(m,Math.abs(x))}
+   SR.an.getByteFrequencyData(SR.fd);const nb=Math.max(1,Math.round(150/(ac.sampleRate/2048)));let bs=0;for(let i=1;i<=nb;i++)bs+=SR.fd[i];
+   s.f++;s.rms+=Math.sqrt(q/2048);s.bass+=bs/nb/255;s.peak=Math.max(s.peak,m);if(pws.boost)s.boost++},100);}
+function srText(){
+  const ua=navigator.userAgent,dev=(/iPhone|iPad|Android|Macintosh|Windows|CrOS|Linux/.exec(ua)||['?'])[0],br=(/Edg|OPR|Firefox|CriOS|FxiOS|SamsungBrowser|Chrome|Safari/.exec(ua)||['?'])[0];
+  const f=x=>(+x||0).toFixed(2),L=Math.max(0,lvl);
+  const lines=['PULSE LANE SOUND REPORT','Build: '+PL_BUILD,'Device: '+dev+' / '+br+(ac?' · audio '+ac.sampleRate+' Hz · latency '+f(ac.baseLatency)+'s + '+f(ac.outputLatency)+'s · '+ac.state:' · audio off'),
+    'Now: '+(isBreak(L)?'BREAK at level ':'Level ')+(L+1)+' · boost '+(pws.boost?'ON':'off')+' · powers ['+Object.keys(pws).join(',')+'] · boss '+(boss?'yes':'no')+' · sounds playing '+SR.act,
+    'Gains: master '+(master?f(master.gain.value):'-')+' · pump '+(pump?f(pump.gain.value):'-')+' · volume '+Math.round(volV*100)+'%',
+    '','This run (loud = average loudness, bass = low end, then sounds by source):'];
+  let prev=null;
+  for(const s of SR.segs){if(!s.f)continue;const r=s.rms/s.f,b=s.bass/s.f;
+    const src=Object.entries(s.n).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>k+' '+v).join(', ');
+    const kk=Object.entries(s.k).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>k+' '+v).join(', ');
+    const warn=s.brk&&prev&&r>prev*.5?'  <-- LOUD BREAK':'';
+    lines.push((s.brk?'* ':'  ')+s.key+': loud '+f(r)+' bass '+f(b)+' peak '+f(s.peak)+(s.boost?' boost '+(s.boost/10).toFixed(1)+'s':'')+warn);
+    lines.push('      '+(src||'-'));if(kk)lines.push('      kicks/bass: '+kk);
+    if(!s.brk)prev=r}
+  return lines.join('\n')}
+$('srBtn').addEventListener('click',()=>{$('srTxt').textContent=srText();$('srBox').hidden=false;$('cab').classList.add('sr-open');$('srCopy').textContent='Copy report';$('srClose').focus({preventScroll:true})});
+$('srClose').addEventListener('click',()=>{$('srBox').hidden=true;$('cab').classList.remove('sr-open');$('resume').focus({preventScroll:true})});
+$('srCopy').addEventListener('click',async()=>{const t=$('srTxt').textContent;try{await navigator.clipboard.writeText(t);$('srCopy').textContent='Copied!'}catch(e){const r=document.createRange();r.selectNodeContents($('srTxt'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);try{document.execCommand('copy');$('srCopy').textContent='Copied!'}catch(e2){$('srCopy').textContent='Select the text and copy it'}}});
 let pz=null;const PZ_CD=3000;
 const canPause=()=>st=='play'&&!pz&&!frozen&&!(boss&&(boss.intro||boss.dieAt));
 function pauseGame(){if(!canPause())return;pz={start:performance.now(),res:0};try{ac&&ac.suspend()}catch(e){}$('pause').hidden=false;$('resume').focus({preventScroll:true})}
-function resumeGame(){if(!pz||pz.res)return;pz.res=performance.now();$('pause').hidden=true;cv.focus()}
+function resumeGame(){if(!pz||pz.res)return;$('srBox').hidden=true;$('cab').classList.remove('sr-open');pz.res=performance.now();$('pause').hidden=true;cv.focus()}
 function pzShift(d){for(const k in pws)if(pws[k]&&pws[k].until)pws[k].until+=d;if(pws.boost)pws.boost.start+=d;magnetEnd+=d;lastLaser+=d;drillNext+=d;invUntil+=d;
   if(laser)laser.start+=d;if(drill&&drill.start)drill.start+=d;if(starNext)starNext+=d;for(const s of stars)if(s.got)s.got+=d;for(const g of gems)if(g.pull)g.pull+=d;
   if(boss)for(const k of ['born','fightAt','drainAt','angryAt','hitAt'])if(boss[k])boss[k]+=d;if(banner)banner.at+=d}
