@@ -2277,7 +2277,7 @@ $('srCopy').addEventListener('click',async()=>{const t=$('srTxt').textContent;tr
    try{ol.style.setProperty('--lbp',getComputedStyle(ol.closest('aside')||document.body).backgroundColor)}catch(e){}
    for(const li of ls){li.style.top='';li.classList.remove('pin')}
    for(let i=0;i<3&&i<ls.length;i++){if(!/\bp[123]\b/.test(ls[i].className))break;ls[i].style.top=t+'px';t+=ls[i].offsetHeight+4}
-   const me=ls.find((li,i)=>i>=3&&li.classList.contains('me'));if(me){me.classList.add('pin');me.style.top=t+'px'}};
+   const me=ls.find((li,i)=>i>=3&&li.classList.contains('me'));if(me&&me.style.position!='relative'){me.classList.add('pin');me.style.top=t+'px'}};
  new MutationObserver(()=>requestAnimationFrame(pin)).observe(ol,{childList:true});new ResizeObserver(()=>pin()).observe(ol);}
 let pz=null;const PZ_CD=3000;
 const canPause=()=>st=='play'&&!pz&&!frozen&&!(boss&&(boss.intro||boss.dieAt));
@@ -2409,6 +2409,8 @@ function renderLB(){
 function revealMe(fly){
   // "side slam": the gap opens, your row slams in from the side with a flash, a small shake, confetti and a rank badge
   const ol=$('lb'),me=ol.querySelector('li.me');if(!me||!me.animate)return;me.style.display='';
+  // the board scrolls now: bring your row to the middle of the scroll box first, so it lands where you can see it
+  {me.classList.remove('pin');me.style.position='relative';me.style.top='';const d=me.getBoundingClientRect().top-ol.getBoundingClientRect().top;ol.scrollTop=Math.max(0,ol.scrollTop+d-(ol.clientHeight-me.offsetHeight)/2);setTimeout(()=>{me.style.position='';const c=document.createComment('');ol.append(c);c.remove()},3200)}
   const items=[...ol.children],idx=items.indexOf(me),h=me.offsetHeight+4,below=items.slice(idx+1),A=(el,f,o)=>el.animate(f,{fill:'none',...o});
   ol.style.position='relative';me.style.position='relative';me.style.opacity='0';
   const hold=below.map(li=>li.animate([{transform:'translateY('+(-h)+'px)'},{transform:'translateY('+(-h)+'px)'}],{duration:250,fill:'forwards'}));
@@ -2420,7 +2422,7 @@ function revealMe(fly){
         A(ol,[{transform:'none'},{transform:'translate(-4px,2px)'},{transform:'translate(4px,-2px)'},{transform:'translate(-2px,1px)'},{transform:'none'}],{duration:260});
         me.classList.add('rise');setTimeout(()=>me.classList.remove('rise'),2200);
         const r=me.getBoundingClientRect(),o=ol.getBoundingClientRect(),cols=['#1ee8ff','#ffe14d','#ff5a8a','#ffffff'];
-        for(let k=0;k<26;k++){const p=document.createElement('i');p.className='lbburst';p.style.background=cols[k%4];p.style.left=(r.left-o.left+r.width*(.1+.8*Math.random()))+'px';p.style.top=(r.top-o.top+r.height/2)+'px';ol.append(p);
+        for(let k=0;k<26;k++){const p=document.createElement('i');p.className='lbburst';p.style.background=cols[k%4];p.style.left=(r.left-o.left+r.width*(.1+.8*Math.random()))+'px';p.style.top=(r.top-o.top+ol.scrollTop+r.height/2)+'px';ol.append(p);
           const a=Math.random()*6.283,d=30+Math.random()*60;A(p,[{transform:'none',opacity:1},{transform:'translate('+Math.cos(a)*d+'px,'+(Math.sin(a)*d-20)+'px) rotate('+Math.random()*360+'deg)',opacity:0}],{duration:700+Math.random()*400,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>p.remove()}
         const b=document.createElement('span');b.className='lbrank';b.textContent='#'+(idx+1);me.append(b);
         A(b,[{transform:'scale(.3)',opacity:0},{transform:'scale(1.15)',opacity:1,offset:.25},{transform:'scale(1)',opacity:1,offset:.4},{transform:'scale(1)',opacity:1,offset:.85},{transform:'translateY(-8px)',opacity:0}],{duration:1900}).onfinish=()=>b.remove();
