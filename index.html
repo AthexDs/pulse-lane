@@ -310,6 +310,15 @@ li .n .ic{margin-right:4px}
 .srrow{display:flex;gap:8px;justify-content:center}
 .cab.sr-open .pzc{display:none!important}
 </style>
+<style id="lb100-css">
+/* top 100 scoreboard: the list scrolls in its own box; top 3 stay pinned at the top and your row stays in view */
+.side-r #lb{flex:1 1 0;min-height:240px;overflow-y:auto;overscroll-behavior:contain;padding:0 6px 2px 0;scrollbar-width:thin;scrollbar-color:#1ee8ffaa #ffffff10;align-content:start}
+.side-r #lb::-webkit-scrollbar{width:6px}.side-r #lb::-webkit-scrollbar-track{background:#ffffff10;border-radius:9px}.side-r #lb::-webkit-scrollbar-thumb{background:#1ee8ffaa;border-radius:9px}
+main>.side-r{overflow:hidden!important}
+.side-r #lb li.p1,.side-r #lb li.p2,.side-r #lb li.p3{position:sticky;z-index:4;box-shadow:0 -5px 0 0 var(--lbp,#1b1c20),0 3px 10px #000c}
+.side-r #lb li.me.pin{position:sticky;bottom:0;z-index:3;box-shadow:0 0 0 2px #111113,0 -4px 16px #000a}
+@media(max-width:1180px){.side-r #lb{flex:none;max-height:min(520px,70vh)}}
+</style>
 </head>
 <body>
 <header>
@@ -2263,6 +2272,13 @@ function srText(){
 $('srBtn').addEventListener('click',()=>{$('srTxt').textContent=srText();$('srBox').hidden=false;$('cab').classList.add('sr-open');$('srCopy').textContent='Copy report';$('srClose').focus({preventScroll:true})});
 $('srClose').addEventListener('click',()=>{$('srBox').hidden=true;$('cab').classList.remove('sr-open');$('resume').focus({preventScroll:true})});
 $('srCopy').addEventListener('click',async()=>{const t=$('srTxt').textContent;try{await navigator.clipboard.writeText(t);$('srCopy').textContent='Copied!'}catch(e){const r=document.createRange();r.selectNodeContents($('srTxt'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);try{document.execCommand('copy');$('srCopy').textContent='Copied!'}catch(e2){$('srCopy').textContent='Select the text and copy it'}}});
+// top 100 scoreboard: pin ranks 1-3 at the top of the scroll box, and keep your own row in view below them
+{const ol=$('lb'),pin=()=>{const ls=[...ol.children].filter(e=>e.tagName=='LI');let t=0;
+   try{ol.style.setProperty('--lbp',getComputedStyle(ol.closest('aside')||document.body).backgroundColor)}catch(e){}
+   for(const li of ls){li.style.top='';li.classList.remove('pin')}
+   for(let i=0;i<3&&i<ls.length;i++){if(!/\bp[123]\b/.test(ls[i].className))break;ls[i].style.top=t+'px';t+=ls[i].offsetHeight+4}
+   const me=ls.find((li,i)=>i>=3&&li.classList.contains('me'));if(me){me.classList.add('pin');me.style.top=t+'px'}};
+ new MutationObserver(()=>requestAnimationFrame(pin)).observe(ol,{childList:true});new ResizeObserver(()=>pin()).observe(ol);}
 let pz=null;const PZ_CD=3000;
 const canPause=()=>st=='play'&&!pz&&!frozen&&!(boss&&(boss.intro||boss.dieAt));
 function pauseGame(){if(!canPause())return;pz={start:performance.now(),res:0};try{ac&&ac.suspend()}catch(e){}$('pause').hidden=false;$('resume').focus({preventScroll:true})}
@@ -2416,7 +2432,7 @@ function revealMe(fly){
 }
 function renderRows(){
   const ol=$('lb');ol.textContent='';
-  rows.slice(0,25).forEach((r,i)=>{
+  rows.slice(0,100).forEach((r,i)=>{
     const li=document.createElement('li');if(r.pid==uid)li.className='me';
     const a=document.createElement('span');a.className='r';a.textContent=i+1;
     const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);if(i<5)li.classList.add('p'+(i+1));
