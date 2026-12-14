@@ -283,6 +283,23 @@ li .n .ic svg{margin:0 auto}
 .skp .skarr{display:grid;place-items:center}
 .skp .skarr svg{display:block;width:16px;height:16px}
 </style>
+<style id="pl-lock-css">
+/* Mobile play lock: while a run is live and unpaused, the game fills the screen and the page cannot scroll or bounce */
+html.pl-lock,html.pl-lock body{overflow:hidden!important;overscroll-behavior:none;touch-action:none;height:100%}
+html.pl-lock #cab{position:fixed!important;left:0;top:0;right:0;bottom:0;width:100vw;height:100vh;height:100dvh;min-height:0;max-width:none;margin:0;border:0;border-radius:0;z-index:9000}
+html.pl-lock #cab,html.pl-lock #cab *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.pl-lock #cab #vol{touch-action:auto}
+#cab canvas{touch-action:none;-webkit-tap-highlight-color:transparent}
+</style>
+<style id="lb-tight-css">
+/* scoreboard: rank, skin and name sit close together; wider board so long names fit with room before the score */
+#lb li,.scorefly li{grid-template-columns:auto 26px minmax(0,1fr) auto;gap:6px;padding-left:9px}
+li .r{min-width:1.15em;text-align:left}
+li .n .ic:empty{display:none}
+li .n .ic{margin-right:4px}
+#lb li .s,.scorefly li .s{padding-left:12px}
+@media(min-width:1181px){main{grid-template-columns:clamp(250px,22vw,350px) clamp(380px,40vw,600px) clamp(290px,26vw,420px)}}
+</style>
 </head>
 <body>
 <header>
@@ -781,6 +798,15 @@ const cv=$('cv'),cx=cv.getContext('2d');
 let W=0,H=0,DPR=1;
 function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR}
 const ro=new ResizeObserver(size);ro.observe(cv);
+// Mobile play lock: on touch screens, pin the game to the whole screen while playing and unpaused
+{const touchDev=()=>matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;let locked=false,sy=0;
+ const blockMove=e=>{if(locked&&!(e.target&&e.target.id=='vol'))e.preventDefault()};
+ document.addEventListener('touchmove',blockMove,{passive:false});
+ document.addEventListener('gesturestart',e=>{if(locked)e.preventDefault()});
+ document.addEventListener('dblclick',e=>{if(locked)e.preventDefault()},{passive:false});
+ const plLock=()=>{const want=st=='play'&&(!pz||pz.res)&&touchDev();if(want==locked)return;locked=want;const de=document.documentElement;
+   if(want){sy=scrollY;de.classList.add('pl-lock');scrollTo(0,0)}else{de.classList.remove('pl-lock');scrollTo(0,sy);try{$('cab').scrollIntoView({block:'nearest'})}catch(e){}}};
+ setInterval(plLock,100);addEventListener('pointerdown',()=>setTimeout(plLock,0),true);}
 let st='idle',t0=0,nextT=0,stepI=0,timer=0,lane=1,laneX=1,score=0,dodged=0,lvl=0,obs=[],genTo=0,parts=[],deadAt=0,official=false,shownL=0,flashAt=-9;
 const BASE_APPR=1.95;
 const PTS={reg:10,wide:15,long:20,sq:25,tri:20,smash:30,grid:20,piston:25};
