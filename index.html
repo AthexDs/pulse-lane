@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pulse Lane</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
@@ -286,10 +286,11 @@ li .n .ic svg{margin:0 auto}
 <style id="pl-lock-css">
 /* Mobile play lock: while a run is live and unpaused, the game fills the screen and the page cannot scroll or bounce */
 html.pl-lock,html.pl-lock body{overflow:hidden!important;overscroll-behavior:none;touch-action:none;height:100%}
-html.pl-lock #cab{position:fixed!important;left:0;top:0;right:0;bottom:0;width:100vw;height:100vh;height:100dvh;min-height:0;max-width:none;margin:0;border:0;border-radius:0;z-index:9000}
+html.pl-lock #cab{position:fixed!important;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));bottom:max(14px,env(safe-area-inset-bottom));width:auto;height:auto;min-height:0;max-width:none;margin:0;z-index:9000;box-shadow:0 0 0 100vmax #16171b}
 html.pl-lock #cab,html.pl-lock #cab *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.pl-lock #cab #vol{touch-action:auto}
 #cab canvas{touch-action:none;-webkit-tap-highlight-color:transparent}
+.pzb.fsb[hidden]{display:none}.pzb.fsb.on{color:#1ee8ff;border-color:#1ee8ffcc;box-shadow:0 0 12px #1ee8ff88,0 4px 14px #0006}.pzb.fsb:not(.on){color:#8a8f96;border-color:#ffffff30;opacity:.75}
 </style>
 <style id="lb-tight-css">
 /* scoreboard: rank, skin and name sit close together; wider board so long names fit with room before the score */
@@ -323,6 +324,7 @@ li .n .ic{margin-right:4px}
       <button class="pzb" id="pzBtn" type="button" aria-label="Pause game"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></button>
       <button class="pzb" id="sndBtn" type="button" aria-label="Sound volume" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="sndW" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path id="sndX" d="M16.5 9.5l5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"/></svg></button>
       <div class="vold" id="vold"><input id="vol" type="range" min="0" max="100" step="1" aria-label="Game volume"><span id="volN"></span></div>
+      <button class="pzb fsb" id="fsBtn" type="button" aria-label="Full screen while playing" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="ov" id="pause" hidden>
       <h2>Game Paused</h2>
@@ -815,9 +817,13 @@ const ro=new ResizeObserver(size);ro.observe(cv);
  document.addEventListener('touchmove',blockMove,{passive:false});
  document.addEventListener('gesturestart',e=>{if(locked)e.preventDefault()});
  document.addEventListener('dblclick',e=>{if(locked)e.preventDefault()},{passive:false});
- const plLock=()=>{const want=st=='play'&&(!pz||pz.res)&&touchDev();if(want==locked)return;locked=want;const de=document.documentElement;
+ const plLock=()=>{const want=st=='play'&&(!pz||pz.res)&&touchDev()&&fsOn();if(want==locked)return;locked=want;const de=document.documentElement;
    if(want){sy=scrollY;de.classList.add('pl-lock');scrollTo(0,0)}else{de.classList.remove('pl-lock');scrollTo(0,sy);try{$('cab').scrollIntoView({block:'nearest'})}catch(e){}}};
- setInterval(plLock,100);addEventListener('pointerdown',()=>setTimeout(plLock,0),true);}
+ setInterval(plLock,100);
+ // full screen on/off button under the sound button (touch screens only); on by default, remembered on this device
+ const fsOn=()=>LS.get('pl_fs')!='0',fb=$('fsBtn'),fsShow=()=>{fb.classList.toggle('on',fsOn());fb.setAttribute('aria-pressed',fsOn());fb.title=fsOn()?'Full screen: on':'Full screen: off'};
+ if(touchDev())fb.hidden=false;fsShow();
+ fb.addEventListener('click',()=>{LS.set('pl_fs',fsOn()?'0':'1');fsShow();plLock()});addEventListener('pointerdown',()=>setTimeout(plLock,0),true);}
 let st='idle',t0=0,nextT=0,stepI=0,timer=0,lane=1,laneX=1,score=0,dodged=0,lvl=0,obs=[],genTo=0,parts=[],deadAt=0,official=false,shownL=0,flashAt=-9;
 const BASE_APPR=1.95;
 const PTS={reg:10,wide:15,long:20,sq:25,tri:20,smash:30,grid:20,piston:25};
