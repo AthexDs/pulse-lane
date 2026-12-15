@@ -692,7 +692,7 @@ const lastBarOfLevel=b=>b>=1&&levelOf(b+1)!=levelOf(b);
 const breakEnd=L=>{ensureLvl(L);return barStart(lvlStart[L+1])};
 function playBreak(i,t,b,s,L){
   // chill break: soft drums that follow the beat under warm keys and a pad; a gentle build in the last seconds
-  const SL=stepLen(b),beat=SL*4,root=song.root,left=breakEnd(L)-t,first=b==lvlStart[L],ch=chordOf(b);
+  const SL=stepLen(b),beat=SL*4,root=song.root,left=breakEnd(L)-(t-t0),first=b==lvlStart[L],ch=chordOf(b);
   if(left>BUILD_S+1e-3){
     if(first&&s==0)noise(t,'highpass',5000,.03,1.6);
     if(s==0)kick(t,beat*.5,.2);
@@ -701,7 +701,7 @@ function playBreak(i,t,b,s,L){
     if(s==0)ch.forEach(n=>saw(t,root+12+n,.008,SL*4,SL*12,700,master,[-10,10]));
     if(s==0||s==6||s==10)keys(t,root+12+ch[[0,2,1][[0,6,10].indexOf(s)]],.9,.04,false);
   }else{
-    const prog=(3-left)/3,nc=songFor(cyc(L+1)),nch=chordOf(b,cyc(L+1));
+    const prog=Math.min(1,Math.max(0,(3-left)/3)),nc=songFor(cyc(L+1)),nch=chordOf(b,cyc(L+1));
     if(left+SL>BUILD_S+1e-3)noise(t,'bandpass',300,.035,left,6000);
     if(s%4==0)kick(t,beat,.18+prog*.27);
     if(left<1.6&&s%2==0)noise(t,'bandpass',2000,.01+prog*.03,.04);
@@ -2275,7 +2275,7 @@ requestAnimationFrame(frame);
 // (power-ups, cooldowns, boost, the boss) is moved forward by the length of the pause when play starts again.
 // Resuming counts down 3, 2, 1 with no invincibility afterwards.
 // ---- Sound report (pause screen): which part of the game made each sound, per level and per break ----
-const PL_BUILD='2026-12-14 r3 (no boost beat)';
+const PL_BUILD='2026-12-15 r4 (break clock fix)';
 const SR={ctx:null,segs:[],cur:null,an:null,td:null,fd:null,act:0,lastSt:'idle'};
 {const W=(n,f)=>function(...a){const p=SR.ctx;SR.ctx=n;try{return f.apply(this,a)}finally{SR.ctx=p}};
  const K=(n,f)=>function(...a){const s=SR.cur;if(s&&st=='play'){const k=(SR.ctx||'other')+' '+n;s.k[k]=(s.k[k]||0)+1}return f.apply(this,a)};
