@@ -2004,7 +2004,7 @@ function frameBody(nowMs){
   if(boost&&bw8>.2)cx.translate((Math.random()-.5)*4*bw8,(Math.random()-.5)*4*bw8);
   const le=laser?Math.max(0,(nowMs-laser.start)/1000):9;
   if(laser&&le>LASER_MS/1000)laser=null;
-  cv.style.filter=laser&&le<.14?'grayscale(1) contrast(5) invert(1)':'';
+  lzFlash=!!(laser&&le<.14);
   if(laser&&le<.7){const a=10*(1-le/.7);cx.translate((Math.random()-.5)*a,(Math.random()-.5)*a)}
   if(nowMs<shakeUntil){const a=16*Math.pow((shakeUntil-nowMs)/420,1.5);cx.translate((Math.random()-.5)*a,(Math.random()-.5)*a*1.4)}
   const lw=laneW(),sp=lw+gapW(),hitY=H*.82,trk=lw*.58,BH=lw*.55;
@@ -2263,9 +2263,10 @@ function frameBody(nowMs){
 // one frame: uses the same clock as key presses (so effects never start "in the future"), and an error in one
 // frame is logged and skipped instead of stopping the game
 let frameErrs=0;
+let lzFlash=false;
 function frame(){
   const nowMs=performance.now();
-  try{frameBody(nowMs)}catch(e){if(frameErrs++<5)console.error('Pulse Lane frame error',e);try{cx.restore();cx.globalAlpha=1;cx.shadowBlur=0;cv.style.filter=''}catch(e2){}}
+  try{frameBody(nowMs);if(lzFlash){cx.save();cx.setTransform(DPR,0,0,DPR,0,0);cx.globalCompositeOperation='saturation';cx.fillStyle='#808080';cx.fillRect(0,0,W,H);cx.globalCompositeOperation='difference';cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.restore()}}catch(e){lzFlash=false;try{SR.err=(SR.err||[]).concat(String(e&&e.message||e)+' @'+String(e&&e.stack||'').split('\n')[1]).slice(-3)}catch(e3){}if(frameErrs++<5)console.error('Pulse Lane frame error',e);try{cx.restore();cx.globalAlpha=1;cx.shadowBlur=0;cv.style.filter=''}catch(e2){}}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -2275,7 +2276,7 @@ requestAnimationFrame(frame);
 // (power-ups, cooldowns, boost, the boss) is moved forward by the length of the pause when play starts again.
 // Resuming counts down 3, 2, 1 with no invincibility afterwards.
 // ---- Sound report (pause screen): which part of the game made each sound, per level and per break ----
-const PL_BUILD='2026-12-15 r4 (break clock fix)';
+const PL_BUILD='2026-12-15 r5 (laser flash fix)';
 const SR={ctx:null,segs:[],cur:null,an:null,td:null,fd:null,act:0,lastSt:'idle'};
 {const W=(n,f)=>function(...a){const p=SR.ctx;SR.ctx=n;try{return f.apply(this,a)}finally{SR.ctx=p}};
  const K=(n,f)=>function(...a){const s=SR.cur;if(s&&st=='play'){const k=(SR.ctx||'other')+' '+n;s.k[k]=(s.k[k]||0)+1}return f.apply(this,a)};
@@ -2299,7 +2300,7 @@ function srText(){
   const f=x=>(+x||0).toFixed(2),L=Math.max(0,lvl);
   const lines=['PULSE LANE SOUND REPORT','Build: '+PL_BUILD,'Device: '+dev+' / '+br+(ac?' · audio '+ac.sampleRate+' Hz · latency '+f(ac.baseLatency)+'s + '+f(ac.outputLatency)+'s · '+ac.state:' · audio off'),
     'Now: '+(isBreak(L)?'BREAK at level ':'Level ')+(L+1)+' · boost '+(pws.boost?'ON':'off')+' · powers ['+Object.keys(pws).join(',')+'] · boss '+(boss?'yes':'no')+' · sounds playing '+SR.act,
-    'Gains: master '+(master?f(master.gain.value):'-')+' · pump '+(pump?f(pump.gain.value):'-')+' · volume '+Math.round(volV*100)+'%',
+    'Errors: '+(SR.err&&SR.err.length?SR.err.join(' | '):'none'),'Gains: master '+(master?f(master.gain.value):'-')+' · pump '+(pump?f(pump.gain.value):'-')+' · volume '+Math.round(volV*100)+'%',
     '','This run (loud = average loudness, bass = low end, then sounds by source):'];
   let prev=null;
   for(const s of SR.segs){if(!s.f)continue;const r=s.rms/s.f,b=s.bass/s.f;
