@@ -1153,12 +1153,12 @@ function die(o){if(skRevAt&&st=='play'){const n=performance.now();if(n>=skRevAt&
     return;
   }
   humOff();magOff();starHumOff();drill=null;st='dead';deadAt=performance.now();clearInterval(timer);
-  skSt.deaths++;skSt.hi=Math.max(skSt.hi|0,Math.round(score)||0);try{badgeBox()}catch(e){}if(o&&o.k=='smash')skSt.smashed++;skRun.maxL=Math.max(skRun.maxL,lvl+1);skRunEnd();
+  skSt.deaths++;skSt.hi=Math.max(skSt.hi|0,Math.round(score)||0);try{badgeBox()}catch(e){}if(o&&o.k=='smash')skSt.smashed++;skRun.maxL=Math.max(skRun.maxL,lvl+1);skRunEnd();if(!official)setTimeout(()=>{try{badgeSync()}catch(e){}},1500);
   master.gain.setTargetAtTime(0,ac.currentTime,.15);
   const x=laneCenter(lane),y=H*.82,c=o.st?pal.ghost:(pal[o.k]||[150,158,172]);
   for(let i=0;i<48;i++){const a=Math.random()*6.28,v=80+Math.random()*320;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:Math.random()<.5?pal.pl.slice():c.slice()})}
   const secs=Math.max(0,vnow()-bossSkip).toFixed(1),topBpm=Math.round(song.bpm*rate(lvl));
-  if(official){LS.set('pl_lastoff',today);lbReveal=true;flyMe=false;flyWait=null;lbHold=!!ready;LS.set(OFF,JSON.stringify({s:score,l:lvl+1,d:dodged,secs,bpm:topBpm}));submit(score,lvl+1)}
+  if(official){LS.set('pl_lastoff',today);lbReveal=true;flyMe=false;flyWait=null;lbHold=!!ready;LS.set(OFF,JSON.stringify({s:score,l:lvl+1,d:dodged,secs,bpm:topBpm,at:Date.now()}));submit(score,lvl+1)}
   setTimeout(()=>showOver(secs,topBpm),900);
 }
 function showOver(secs,topBpm){
@@ -2341,7 +2341,7 @@ requestAnimationFrame(frame);
 // (power-ups, cooldowns, boost, the boss) is moved forward by the length of the pause when play starts again.
 // Resuming counts down 3, 2, 1 with no invincibility afterwards.
 // ---- Sound report (pause screen): which part of the game made each sound, per level and per break ----
-const PL_BUILD='2026-12-15 r12 (daily challenge)';
+const PL_BUILD='2026-12-15 r13 (badge sync)';
 const SR={ctx:null,segs:[],cur:null,an:null,td:null,fd:null,act:0,lastSt:'idle'};
 {const W=(n,f)=>function(...a){const p=SR.ctx;SR.ctx=n;try{return f.apply(this,a)}finally{SR.ctx=p}};
  const K=(n,f)=>function(...a){const s=SR.cur;if(s&&st=='play'){const k=(SR.ctx||'other')+' '+n;s.k[k]=(s.k[k]||0)+1}return f.apply(this,a)};
@@ -2952,6 +2952,14 @@ async function loadLB(){
     if(!r.ok)throw await why(r);rows=await r.json();renderLB();skGold()}
   catch(e){$('lbnote').textContent='Could not load the leaderboard: '+(e&&e.msg||e&&e.message||e)}
 }
+// Badges on the board: after any later run today (practice too), refresh this player's badge numbers and character
+// on today's row. Needs the "update badges" lines in supabase-setup.sql; without them nothing happens.
+async function badgeSync(){if(!ready)return;const o=JSON.parse(LS.get(OFF)||'null');if(!o||!o.posted)return;
+  const B={skin:SKINS[skinI].id,bk:skSt.boss|0,hb:skSt.hi|0,tc:skSt.cubes|0,dl:skSt.days|0,pr:PODR.tierOf(skSt.pod)+1,cc:skSt.chal.n|0};
+  if(!skCol)delete B.skin;if(!bkCol)delete B.bk;if(!hbCol)delete B.hb;if(!tcCol)delete B.tc;if(!dlCol)delete B.dl;if(!prCol)delete B.pr;if(!ccCol)delete B.cc;
+  const key=today+JSON.stringify(B);if(LS.get('pl_bsync')==key)return;
+  try{const r=await api('scores?day=eq.'+today+'&grp=eq.'+encodeURIComponent(GROUP)+'&pid=eq.'+encodeURIComponent(uid),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(B)});
+    if(r.ok){const j=await r.json();if(j&&j.length){LS.set('pl_bsync',key);loadLB()}}}catch(e){}}
 async function submit(s,l){
   if(!ready){$('lbnote').textContent='Leaderboard not set up yet: add your Supabase details to config.js.';return}
   try{const body={day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14,skin:SKINS[skinI].id,bk:skSt.boss|0,hb:skSt.hi|0,tc:skSt.cubes|0,dl:skSt.days|0,pr:PODR.tierOf(skSt.pod)+1,cc:skSt.chal.n|0};
@@ -2963,7 +2971,7 @@ async function submit(s,l){
 }
 renderYou();
 // an official run that could not be posted earlier (e.g. before the board was set up) is sent again on the next visit
-if(ready){const o=JSON.parse(LS.get(OFF)||'null');if(o&&!o.posted)submit(o.s,o.l);else loadLB()}else $('lbnote').textContent='Leaderboard not set up yet: add your Supabase details to config.js.';
+if(ready){const o=JSON.parse(LS.get(OFF)||'null');if(o&&!o.posted)submit(o.s,o.l);else{loadLB();setTimeout(()=>{try{badgeSync()}catch(e){}},2500)}}else $('lbnote').textContent='Leaderboard not set up yet: add your Supabase details to config.js.';
 setInterval(()=>{if(st!='play')loadLB()},30000);
 }
 </script>
