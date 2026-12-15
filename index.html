@@ -286,7 +286,7 @@ li .n .ic svg{margin:0 auto}
 <style id="pl-lock-css">
 /* Mobile play lock: while a run is live and unpaused, the game fills the screen and the page cannot scroll or bounce */
 html.pl-lock,html.pl-lock body{overflow:hidden!important;overscroll-behavior:none;touch-action:none;height:100%}
-html.pl-lock #cab{position:fixed!important;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));bottom:max(14px,env(safe-area-inset-bottom));width:auto;height:auto;min-height:0;max-width:none;margin:0;z-index:9000;box-shadow:0 0 0 100vmax #16171b}
+html.pl-lock #cab{position:fixed!important;left:max(16px,env(safe-area-inset-left),calc(50% - 320px));right:max(16px,env(safe-area-inset-right),calc(50% - 320px));top:max(14px,env(safe-area-inset-top),calc(50% - 480px));bottom:max(14px,env(safe-area-inset-bottom),calc(50% - 480px));width:auto;height:auto;min-height:0;max-width:none;margin:0;z-index:9000;box-shadow:0 0 0 100vmax #16171b}
 html.pl-lock #cab,html.pl-lock #cab *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.pl-lock #cab #vol{touch-action:auto}
 #cab canvas{touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -602,7 +602,7 @@ function initAudio(){
   const fb=ac.createGain();fb.gain.value=.38;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=700;
   dlyIn.connect(dly);dly.connect(hp);hp.connect(fb);fb.connect(dly);hp.connect(master);
   noiseBuf=ac.createBuffer(1,ac.sampleRate*1,ac.sampleRate);
-  const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const pre=audioPre(ac.sampleRate);if(pre)noiseBuf.copyToChannel(pre.nz,0);else{const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
 }
 const hz=m=>440*2**((m-69)/12);
 function env(t,peak,a,dec,dst){const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec);g.connect(dst||master);return g}
@@ -711,8 +711,14 @@ function playBreak(i,t,b,s,L){
 }
 // ---- NCS-style instruments: reverb bus, punchy kick with deep sidechain, supersaw chords, plucks ----
 let rvbIn=null;
+// the noise and reverb tails are made ahead of time while the menu is idle, so starting a run doesn't stutter
+const AUDIO_PRE={},audioPre=r=>AUDIO_PRE[r]||null;
+{const mk=r=>{if(AUDIO_PRE[r])return;const nz=new Float32Array(r),n=Math.floor(r*2.4),ir=[new Float32Array(n),new Float32Array(n)];
+   for(let i=0;i<r;i++)nz[i]=Math.random()*2-1;for(const d of ir)for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2);AUDIO_PRE[r]={nz,ir}};
+ const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:400}):f=>setTimeout(f,300);
+ idle(()=>{mk(48000);idle(()=>mk(44100))})}
 function initRvb(){const c=ac.createConvolver(),n=Math.floor(ac.sampleRate*2.4),ir=ac.createBuffer(2,n,ac.sampleRate);
-  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}
+  {const pre=audioPre(ac.sampleRate);for(let ch=0;ch<2;ch++){if(pre&&pre.ir[ch].length==n){ir.copyToChannel(pre.ir[ch],ch);continue}const d=ir.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}}
   c.buffer=ir;rvbIn=ac.createGain();rvbIn.gain.value=.5;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=350;
   rvbIn.connect(hp);hp.connect(c);c.connect(pump)}
 const wet=(node,amt)=>{if(!rvbIn)initRvb();const g=ac.createGain();g.gain.value=amt;node.connect(g);g.connect(rvbIn)};
@@ -821,7 +827,7 @@ let W=0,H=0,DPR=1;
 function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR}
 const ro=new ResizeObserver(size);ro.observe(cv);
 // Mobile play lock: on touch screens, pin the game to the whole screen while playing and unpaused
-{const touchDev=()=>matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;let locked=false,sy=0;
+{let tdv=null;const touchDev=()=>tdv??(tdv=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(pointer:fine)').matches));let locked=false,sy=0;
  const blockMove=e=>{if(locked&&!(e.target&&e.target.id=='vol'))e.preventDefault()};
  document.addEventListener('touchmove',blockMove,{passive:false});
  document.addEventListener('gesturestart',e=>{if(locked)e.preventDefault()});
@@ -1861,7 +1867,10 @@ chBuild();
     sb.addEventListener('keydown',e=>{if(e.key=='ArrowRight'||e.key=='ArrowLeft'){e.preventDefault();e.stopPropagation();row.scrollBy({left:(e.key=='ArrowRight'?1:-1)*152,behavior:'smooth'})}});
     row.addEventListener('scroll',sync,{passive:true});addEventListener('resize',sync);setTimeout(sync,50);
   }}
-{const chLoop=now=>{requestAnimationFrame(chLoop);const r=$('chRow');if(!r)return;const bb=r.getBoundingClientRect();if(bb.bottom<0||bb.top>innerHeight)return;const t=now/1000;
+{let chVis=true;{const r=$('chRow');if(r&&window.IntersectionObserver)new IntersectionObserver(es=>{chVis=es[es.length-1].isIntersecting}).observe(r)}
+ const chLoop=now=>{requestAnimationFrame(chLoop);const r=$('chRow');if(!r||!chVis)return;
+  // the character box stands still during a run, so it costs nothing while you play
+  if(st=='play'&&!pz)return;const t=now/1000;
   chCv.forEach((c,i)=>{const g=c.g;g.setTransform(c.dpr,0,0,c.dpr,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,60,60);g.save();g.translate(30,35);drawSkin(g,i,28,c.open?t:t*.4,x=>x,typeof pal!='undefined'&&pal&&pal.pl?pal.pl:[255,209,102]);g.restore();
     if(!c.open){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#000';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.globalCompositeOperation='source-over'}})};requestAnimationFrame(chLoop)}
 function block(x,y,w,h,c,flash){
