@@ -304,6 +304,24 @@ main{grid-template-areas:"l g r" ". c b"}
 .bslot.on{border-color:#ffffff55;background:#2c2d33}
 #btip{position:fixed;z-index:9999;pointer-events:none;max-width:240px;padding:6px 9px;border-radius:8px;background:#0c0c0e;border:1px solid #ffffff40;color:#fff;font:600 12px/1.35 system-ui,sans-serif;box-shadow:0 4px 14px #000a;opacity:0;transition:opacity .12s;white-space:pre-line}
 #btip.on{opacity:1}
+
+/* Daily Challenge box (start, pause and score screens); turns gold once today's challenge is done */
+.chal{max-width:440px;width:100%;box-sizing:border-box;padding:7px 14px 8px;border-radius:12px;border:1.5px solid #ffffff38;background:#0000005c;text-align:center;line-height:1.3;position:relative;overflow:hidden;transition:border-color .3s,background .3s,box-shadow .3s}
+.chal span{display:block}
+.chal .chk{display:none;font:800 10px Outfit,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ffd34d;margin-bottom:1px}
+.chal .chl{font:700 10.5px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1ee8ff}
+.chal .cht{font:700 14px Outfit,sans-serif;color:#fff}
+.chal.done{border-color:#ffd34d;background:linear-gradient(180deg,#3d2c00e6,#1c1400e6);box-shadow:0 0 16px #ffc22e55}
+.chal.done .chk{display:block}
+.chal.done .chl{color:#ffe38a}
+.chal.done .cht{color:#ffd34d;text-shadow:0 0 8px #ffb30080}
+.chal.flipout{animation:chOut .22s ease-in forwards}
+.chal.pop{animation:chIn .75s cubic-bezier(.3,1.5,.5,1)}
+.chal.pop::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#fff9 50%,transparent 70%);transform:translateX(-110%);animation:chShine .9s .45s ease-out forwards;pointer-events:none}
+@keyframes chOut{to{transform:perspective(500px) rotateX(90deg)}}
+@keyframes chIn{0%{transform:perspective(500px) rotateX(-90deg) scale(.92)}60%{transform:perspective(500px) rotateX(10deg) scale(1.07)}100%{transform:none}}
+@keyframes chShine{to{transform:translateX(110%)}}
+#start,#over{overflow-y:auto;justify-content:safe center;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
 </style>
 <style id="pl-lock-css">
 /* Mobile play lock: while a run is live and unpaused, the game fills the screen and the page cannot scroll or bounce */
@@ -362,6 +380,7 @@ main>.side-r{overflow:hidden!important}
       <button id="resume" type="button">Resume game</button>
       <button id="srBtn" class="srb" type="button">Sound report</button>
       <div id="srBox" hidden><pre id="srTxt"></pre><div class="srrow"><button id="srCopy" class="srb" type="button">Copy report</button><button id="srClose" class="srb" type="button">Close</button></div></div>
+      <div class="chal"><span class="chk">Challenge complete</span><span class="chl">Today's Challenge</span><span class="cht"></span></div>
     </div>
     <div class="ov" id="start">
       <h2>Track of the day</h2>
@@ -370,11 +389,13 @@ main>.side-r{overflow:hidden!important}
       <button id="go">Play today's song</button>
       <div class="ctl"><span><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> Move</span><span><kbd>Space</kbd> Use meter</span></div>
       <div class="mtr"><b>Meter:</b> grab 10 cubes to fill a charge, then press Space for a random power-up. You never know which one you'll get:<div class="mtl"><span><b>Double Points</b>: 2× points for 15 s</span><span><b>Shield</b>: takes one hit for you, lasts 30 s</span><span><b>Boost</b>: +500 and a 3 s rocket ride ahead</span><span><b>Laser</b> (level 11+): blasts every block on screen for points</span><span><b>Magnet</b> (level 11+): pulls nearby cubes to you for 10 s</span><span><b>Drill</b> (level 21+): press W or ↑ to fire it up your lane, +500 per block it breaks</span></div></div>
+      <div class="chal"><span class="chk">Challenge complete</span><span class="chl">Today's Challenge</span><span class="cht"></span></div>
     </div>
     <div class="ov" id="over" hidden>
       <span class="tag" id="otag">Official daily score</span>
       <div class="score" id="oscore">0</div>
       <p id="odet"></p>
+      <div class="chal" id="chOver"><span class="chk">Challenge complete</span><span class="chl">Today's Challenge</span><span class="cht"></span></div>
       <div class="row"><button id="share">Copy my score</button><button class="alt" id="again">Practice again</button></div>
       <div class="copied" id="copied" aria-live="polite"></div>
     </div>
@@ -879,7 +900,7 @@ function setScore(v){
 }
 let disco=false,rainbow=false;
 function checkMile(){
-  const m=Math.floor(score/50000);if(m<=lastMile)return;hopAt=performance.now();
+  const m=Math.floor(score/50000);if(m<=lastMile)return;try{chHit()}catch(e){}hopAt=performance.now();
   if(boss){lastMile=m;if(score>=1e6)rainbow=true;setScore(score);return}
   if(!rainbow&&score>=1e6){rainbow=true;$('hs').classList.add('rainbow');if(!disco){disco=true;say('DISCO!','top',[255,120,240])}}
   const dia=Math.floor(score/100000)>Math.floor(lastMile/2);lastMile=m;
@@ -1048,7 +1069,7 @@ function usePower(){
   if(!boss&&lvl>=LASER_L&&!pws.magnet&&now-magnetEnd>=MAGNET_CD)pool.push('magnet');
   // Drill: from level 21, only one at a time, and 30 s after the last one was fired or ran out
   if(!boss&&lvl>=DRILL_L&&!pws.drill&&!drill&&now>=drillNext)pool.push('drill');
-  meter-=CHARGE;const k=pool[Math.floor(Math.random()*pool.length)];skRun.pw++;if(k=='boost')skRun.boost++;
+  meter-=CHARGE;const k=pool[Math.floor(Math.random()*pool.length)];skRun.pw++;skRun.mu=1;if(k=='boost')skRun.boost++;
   if(k=='laser')fireLaser(now);
   if(k=='drill'){pws.drill={until:now+DRILL_HOLD};say('Drill!','top',[255,200,90]);powerSfx(0)}
   if(k=='magnet'){pws.magnet={until:now+MAGNET_MS};magnetEnd=now+MAGNET_MS;say('Magnet','top',[150,200,255]);powerSfx(1)}
@@ -1144,7 +1165,7 @@ function showOver(secs,topBpm){
   $('otag').textContent=official?'Official daily score':'Practice run';$('otag').className='tag'+(official?'':' prac');
   $('oscore').textContent=score.toLocaleString();
   $('odet').textContent='Level '+(lvl+1)+' · top speed '+topBpm+' bpm · '+dodged+' dodged · '+secs+'s';
-  $('over').hidden=false;renderYou();
+  $('over').hidden=false;try{chOverShow()}catch(e){}renderYou();
   if(official&&lbHold)scoreIntro();else if(skQ.length)skSolo();else $('share').focus();
 }
 function move(to){if(st!='play'||pz)return;const nl=Math.max(0,Math.min(NL-1,to));if(nl!=lane)wobV+=Math.sign(nl-lane)*Math.min(14,7+3*Math.abs(nl-lane));lane=nl}
@@ -1738,6 +1759,19 @@ if(typeof skSt.boss!='number')skSt.boss=0;
 if(typeof skSt.hi!='number')skSt.hi=0;
 if(typeof skSt.days!='number')skSt.days=0;
 if(!skSt.pod||typeof skSt.pod!='object')skSt.pod={t5:0,t3:0,t1:0,d:''};
+if(!skSt.chal||typeof skSt.chal!='object')skSt.chal={n:0,d:''};
+// Daily Challenge: one per day (for now the same one every day). Done = reach the goal in a run before spending any meter charge.
+const CHAL={text:'Achieve 500,000 Score Without Using Any Meter Charges',goal:5e5};
+const chDone=()=>skSt.chal.d==today;
+function chRender(){document.querySelectorAll('.chal').forEach(e=>{e.querySelector('.cht').textContent=CHAL.text;if(!e.classList.contains('flipout'))e.classList.toggle('done',chDone())})}
+function chHit(){if(st!='play'||!skRun||skRun.mu||skRun.ch||chDone()||score<CHAL.goal)return;skRun.ch=1;skSt.chal.n=(skSt.chal.n|0)+1;skSt.chal.d=today;skSave();try{say('Daily Challenge complete!','top',[255,211,77])}catch(e){}
+  document.querySelectorAll('.chal:not(#chOver)').forEach(e=>e.classList.add('done'));try{badgeBox()}catch(e){}}
+function chOverShow(){const e=$('chOver');if(!e)return;e.classList.remove('pop','flipout');void e.offsetWidth;
+  if(!(skRun&&skRun.ch)){e.classList.toggle('done',chDone());return}
+  // wait until the score screen is really showing (a character unlock or the score flight can cover it first)
+  e.classList.remove('done');const t0=performance.now();let seen=0;const iv=setInterval(()=>{if($('over').hidden||performance.now()-t0>60000){clearInterval(iv);e.classList.toggle('done',chDone());return}
+    const vis=!e.classList.contains('skhid')&&!e.classList.contains('hid')&&+getComputedStyle(e).opacity>.95;if(!vis){seen=0;return}if(++seen<4)return;clearInterval(iv);e.classList.add('flipout');setTimeout(()=>{e.classList.remove('flipout');e.classList.add('done','pop');
+    try{if(ac){const t=ac.currentTime,up=[0,4,7,12,16];up.forEach((u,i)=>keys(t+i*.08,song.root+36+u,.7,.07,false))}}catch(x){}},230)},120)}
 // Podium Ribbons: count a finished day's final place once
 function podAdd(d,r){const P=skSt.pod;if(!d||P.d>=d||!(r>=1))return;P.d=d;if(r<=5)P.t5++;if(r<=3)P.t3++;if(r==1)P.t1++;skSave();try{badgeBox()}catch(e){}}
 // Skull Badge: each new local calendar day you start a run counts once
@@ -2307,7 +2341,7 @@ requestAnimationFrame(frame);
 // (power-ups, cooldowns, boost, the boss) is moved forward by the length of the pause when play starts again.
 // Resuming counts down 3, 2, 1 with no invincibility afterwards.
 // ---- Sound report (pause screen): which part of the game made each sound, per level and per break ----
-const PL_BUILD='2026-12-15 r11 (podium ribbons)';
+const PL_BUILD='2026-12-15 r12 (daily challenge)';
 const SR={ctx:null,segs:[],cur:null,an:null,td:null,fd:null,act:0,lastSt:'idle'};
 {const W=(n,f)=>function(...a){const p=SR.ctx;SR.ctx=n;try{return f.apply(this,a)}finally{SR.ctx=p}};
  const K=(n,f)=>function(...a){const s=SR.cur;if(s&&st=='play'){const k=(SR.ctx||'other')+' '+n;s.k[k]=(s.k[k]||0)+1}return f.apply(this,a)};
@@ -2797,7 +2831,68 @@ const tierOf=p=>{let t=-1;REQ.forEach(([k,n],i)=>{if((p&&p[k]|0)>=n)t=i});return
 const SC={};const svg=(t,sz)=>{const k=t+'_'+sz;return (t==6)?ART[6](sz):(SC[k]||(SC[k]=ART[Math.max(0,t)](sz)))};
 const tierName=t=>'Podium Ribbons - '+NAMES[Math.max(0,t)];
 return {NAMES,REQ,tierOf,svg,tierName}})();
-function badgeBox(){
+// ---- Badges: Challenge Badge (daily challenges completed: 1/3/6/10/15/20/30) ----
+const CHALB=(()=>{
+// Pixel sword badge art, 16x16 grid.
+const SWORD=(()=>{
+const K='#140c14',W='#ffffff',G='#ffd34d',GD='#c98a00',RB=['#ff3b3b','#ff9f1c','#ffe14d','#4dff88','#29d8ff','#5b6cff','#d14dff'];
+const BLADE={wood:['#c08a52','#8a5a2b'],steel:['#eef3f8','#9aa7b6'],bronze:['#f0a860','#b86e2a'],gold:['#fff3b0','#ffc22e'],ruby:['#ff8a93','#d4143a'],ice:['#e6fbff','#5fc8ff'],shadow:['#6b5b7a','#2b2233'],flame:['#ffe14d','#ff6a1c'],blood:['#ff4a4a','#8a0a12']};
+const GUARD={iron:['#7d838c','#4d535c'],gold:[G,GD],dark:['#3a2e36','#1f171d'],ruby:['#d4143a','#8a0a22'],ice:['#bfefff','#3fa8e0']};
+const GRIP={brown:'#6b4020',red:'#b8121f',blue:'#2f5fd0',purple:'#6420c0',black:'#2b2233'};
+let uq=0;
+const px=m=>{let s='';for(let y=0;y<16;y++){let x=0;while(x<16){const c=m[x+','+y];if(!c){x++;continue}let e=x+1;while(e<16&&m[e+','+y]==c)e++;s+=`<rect x="${x}" y="${y}" width="${e-x+.02}" height="1.02" fill="${c}"/>`;x=e}}return s};
+const put=(m,pts,c)=>{pts.forEach(([x,y])=>{if(x>=0&&y>=0&&x<16&&y<16)m[x+','+y]=c});return m};
+// one sword, tip top-right, pommel bottom-left. len: blade length (rows)
+function sword(o={}){const {blade='steel',guard='iron',grip='brown',gem=null,len=9,dx=0,dy=0,mirror=false}=o;
+  const [bl,bm]=BLADE[blade],[gl,gd]=GUARD[guard];const m={},fill={};
+  const P=(x,y,c)=>{x+=dx;y+=dy;if(mirror)x=15-x;fill[x+','+y]=c};
+  const top=10-len;
+  for(let y=top;y<=9;y++){const x0=14-(y-1);P(x0,y,y==top?bl:bl);if(y>top)P(x0-1,y,bm)}
+  [[3,8],[4,9],[5,10],[6,11],[7,12]].forEach(([x,y],i)=>P(x,y,i==2?gd:gl));
+  [[4,11],[3,12]].forEach(([x,y])=>P(x,y,GRIP[grip]));
+  P(2,13,gem||gl);P(1,14,gd);P(2,14,gd);P(1,13,gd);
+  Object.assign(m,fill);
+  for(const k in fill){const [x,y]=k.split(',').map(Number);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const kk=(x+a)+','+(y+b);if(!fill[kk]&&x+a>=0&&y+b>=0&&x+a<16&&y+b<16&&!m[kk])m[kk]=K})}
+  return m}
+const merge=(...ms)=>{const o={};ms.forEach(m=>{for(const k in m){if(!o[k]||o[k]==K)o[k]=m[k]}});return o};
+const shield=(m,c='#2f5fd0',r=G)=>{const s={};for(let y=4;y<=13;y++)for(let x=3;x<=12;x++){const w=y<10?4.6:4.6-(y-9)*1.0;if(Math.abs(x+.5-8)<=w)s[x+','+y]=(Math.abs(x+.5-8)>w-1||y==4)?r:c}
+  for(let y=4;y<=13;y++)for(let x=3;x<=12;x++){if(s[x+','+y]==c&&(x==7||x==8)&&y>5&&y<12)s[x+','+y]=r}
+  return Object.assign(s,m)};
+const crown=(m,y=0,x0=0)=>{put(m,[[x0+0,y],[x0+2,y],[x0+4,y]],G);for(let x=x0;x<=x0+4;x++)put(m,[[x,y+1]],G);for(let x=x0;x<=x0+4;x++)put(m,[[x,y+2]],GD);put(m,[[x0+2,y+1]],'#ff3b4a');return m};
+const wings=(m,c=W,d='#9fe6ff')=>{put(m,[[0,5],[1,5],[0,6],[1,6],[2,6],[0,7],[1,7],[2,7],[1,8]],c);put(m,[[15,9],[14,9],[15,10],[14,10],[13,10],[15,11],[14,11],[13,11],[14,12]],c);put(m,[[0,8],[15,12]],d);return m};
+const bolt=(m,c='#ffe14d')=>put(m,[[2,0],[3,1],[2,2],[3,3],[2,4],[13,11],[12,12],[13,13],[12,14]],c);
+const burst=m=>{[[0,0],[8,0],[0,7],[15,6],[15,15],[7,15],[11,15]].forEach(([x,y],i)=>{if(!m[x+','+y])put(m,[[x,y]],RB[i%7])});return m};
+const flameA=()=>put(put({},[[15,0],[13,0],[11,2],[10,3],[8,5]],'#ff9f1c'),[[15,1],[12,1],[9,4]],'#ff3b3b');
+const flameB=()=>put(put({},[[14,0],[12,1],[10,2],[9,3],[7,5]],'#ff9f1c'),[[13,0],[11,3],[8,4]],'#ff3b3b');
+const flick=(a,b)=>`<g>${px(a)}<animate attributeName="opacity" values="1;0" dur=".5s" repeatCount="indefinite" calcMode="discrete"/></g><g opacity="0">${px(b)}<animate attributeName="opacity" values="0;1" dur=".5s" repeatCount="indefinite" calcMode="discrete"/></g>`;
+const sp=(x,y)=>[[x,y],[x-1,y],[x+1,y],[x,y-1],[x,y+1]];
+const twk=pts=>px(Object.fromEntries(pts.map(([x,y])=>[x+','+y,W])));
+const wrap=(body,{hue=false,glow=null,twinkle=null,top=''}={},sz=18)=>{const id='sw'+(++uq);let defs='',attr='';
+  if(hue){defs=`<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="0"><animate attributeName="values" from="0" to="360" dur="3s" repeatCount="indefinite"/></feColorMatrix></filter>`;attr=` filter="url(#${id})"`}
+  let out=`<g${attr}>${body}</g>`+top;
+  if(glow)out=`<circle cx="8" cy="8" r="7.8" fill="${glow}" opacity=".3"/>`+out;
+  if(twinkle)out+=`<g>${twinkle}<animate attributeName="opacity" values="1;.15;1" dur="1.4s" repeatCount="indefinite"/></g>`;
+  return `<svg viewBox="0 0 16 16" width="${sz}" height="${sz}" shape-rendering="crispEdges" aria-hidden="true">${defs?'<defs>'+defs+'</defs>':''}${out}</svg>`};
+return {px,put,sword,merge,shield,crown,wings,bolt,burst,flameA,flameB,flick,sp,twk,wrap,G,GD,RB}})();
+const {px,sword:S,merge,crown,flameA,flameB,flick,sp,twk,wrap}=SWORD;
+const X=(o={})=>merge(S(o),S({...o,mirror:true}));
+const mir=m=>Object.fromEntries(Object.entries(m).map(([k,c])=>{const [x,y]=k.split(',').map(Number);return [(15-x)+','+y,c]}));
+const fA=()=>Object.assign(flameA(),mir(flameA())),fB=()=>Object.assign(flameB(),mir(flameB()));
+const ART=[
+ sz=>wrap(px(S({len:5,dx:-2,dy:2})),{},sz),
+ sz=>wrap(px(S({blade:'bronze'})),{},sz),
+ sz=>wrap(px(S({guard:'gold'})),{twinkle:twk(sp(13,2))},sz),
+ sz=>wrap(px(X({guard:'gold'})),{},sz),
+ sz=>wrap(px(X({blade:'gold',guard:'gold',grip:'red'})),{},sz),
+ sz=>wrap(px(X({blade:'flame',guard:'dark',grip:'black',gem:'#ff3b3b'})),{top:flick(fA(),fB())},sz),
+ sz=>wrap(px(crown(X({blade:'ice',guard:'gold',grip:'blue',gem:'#ffffff'}),0,5)),{glow:'#5fc8ff',twinkle:twk([[0,15],[15,15]])},sz)];
+const NAMES=['Dagger','Bronze Sword','Glinting Blade','Crossed Swords','Golden Crossed','Crossed Flames','Diamond King'];
+const TIERS=[1,3,6,10,15,20,30];
+const tierOf=n=>{let t=-1;TIERS.forEach((v,i)=>{if((n|0)>=v)t=i});return t};
+const SC={};const svg=(t,sz)=>{const k=t+'_'+sz;return SC[k]||(SC[k]=ART[Math.max(0,t)](sz))};
+const tierName=t=>'Challenge Badge - '+NAMES[Math.max(0,t)]+' ('+TIERS[Math.max(0,t)]+' Daily Challenge'+(TIERS[Math.max(0,t)]==1?'':'s')+')';
+return {NAMES,TIERS,tierOf,svg,tierName}})();
+function badgeBox(){try{chRender()}catch(e){}
   const g=$('bgrid');if(!g)return;const T=BADGE.TIERS,n=skSt.boss|0,t=BADGE.tierOf(n);
   let tip;if(t<0)tip='Boss Slayer - 1 Boss Kill';
   else{tip='Boss Slayer - '+n+' Boss Kill'+(n==1?'':'s');const nx=T[t+1];tip+=nx?'\n'+(nx-n)+' kill'+(nx-n==1?'':'s')+' for Next Badge Upgrade':'\nMax Badge Reached'}
@@ -2815,7 +2910,9 @@ function badgeBox(){
   let tip5;if(pt<0)tip5=PODR.tierName(0);
   else{tip5='Podium Ribbons - '+PODR.NAMES[pt]+'\nTop 5: '+(P.t5|0)+' · Top 3: '+(P.t3|0)+' · 1st: '+(P.t1|0);const nx=PODR.REQ[pt+1];
     if(nx){const L={t5:'Top 5',t3:'Top 3',t1:'1st place'}[nx[0]],left=nx[1]-(P[nx[0]]|0);tip5+='\n'+left+' more '+L+' finish'+(left==1?'':'es')+' for Next Badge Upgrade'}else tip5+='\nMax Badge Reached'}
-  g.innerHTML=slot(t>=0,tip,BADGE.svg(t,22))+slot(ht>=0,tip2,HERO.svg(ht,24))+slot(ct>=0,tip3,TREAS.svg(ct,24))+slot(dt>=0,tip4,DIEH.svg(dt,24))+slot(pt>=0,tip5,PODR.svg(pt,24));
+  g.innerHTML=slot(t>=0,tip,BADGE.svg(t,22))+slot(ht>=0,tip2,HERO.svg(ht,24))+slot(ct>=0,tip3,TREAS.svg(ct,24))+slot(dt>=0,tip4,DIEH.svg(dt,24))+slot(pt>=0,tip5,PODR.svg(pt,24))+(()=>{const cn=skSt.chal.n|0,qt=CHALB.tierOf(cn);let tip6;if(qt<0)tip6=CHALB.tierName(0);
+  else{tip6='Challenge Badge - '+CHALB.NAMES[qt]+'\n'+cn+' Daily Challenge'+(cn==1?'':'s')+' Completed';const nx=CHALB.TIERS[qt+1];tip6+=nx?'\n'+(nx-cn)+' more for Next Badge Upgrade':'\nMax Badge Reached'}
+  return slot(qt>=0,tip6,CHALB.svg(qt,24))})();
 }
 const bdgOf=r=>{let k=Number(r.bk)||0;if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.boss|0);return k};
 const treasOf=r=>{let k=Number(r.tc)||0;if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.cubes|0);return k};
@@ -2824,6 +2921,7 @@ function fitBadges(){document.querySelectorAll('#lb li').forEach(li=>{if(!li.que
 try{new ResizeObserver(()=>fitBadges()).observe($('lb'))}catch(e){}
 const diehOf=r=>{let k=Number(r.dl)||0;if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.days|0);return k};
 const podOf=r=>{let k=(Number(r.pr)||0)-1;if(r.id==uid||r.pid==uid)k=Math.max(k,PODR.tierOf(skSt.pod));return k};
+const chalOf=r=>{let k=Number(r.cc)||0;if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.chal.n|0);return k};
 const heroOf=r=>{let k=Math.max(Number(r.hb)||0,Number(r.s!=null?r.s:r.score)||0);if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.hi|0);return k};
 (()=>{const tp=document.createElement('div');tp.id='btip';document.body.append(tp);let cur=null,hid=0;
   const show=el=>{cur=el;tp.textContent=el.dataset.tip;const b=el.getBoundingClientRect();tp.classList.add('on');const w=tp.offsetWidth,h=tp.offsetHeight;
@@ -2839,27 +2937,27 @@ function renderRows(){
   rows.slice(0,100).forEach((r,i)=>{
     const li=document.createElement('li');if(r.pid==uid)li.className='me';
     const a=document.createElement('span');a.className='r';a.textContent=i+1;
-    const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);{const bk=bdgOf(r),bt=BADGE.tierOf(bk);if(bt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=BADGE.tierName(bt);bd.innerHTML=BADGE.svg(bt,18);b.append(bd)}const ht=HERO.tierOf(heroOf(r));if(ht>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=HERO.tierName(ht);bd.innerHTML=HERO.svg(ht,18);b.append(bd)}const ct=TREAS.tierOf(treasOf(r));if(ct>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=TREAS.tierName(ct);bd.innerHTML=TREAS.svg(ct,18);b.append(bd)}const dt=DIEH.tierOf(diehOf(r));if(dt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=DIEH.tierName(dt);bd.innerHTML=DIEH.svg(dt,18);b.append(bd)}const pt=podOf(r);if(pt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=PODR.tierName(pt);bd.innerHTML=PODR.svg(pt,18);b.append(bd)}}if(i<5)li.classList.add('p'+(i+1));
+    const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);{const bk=bdgOf(r),bt=BADGE.tierOf(bk);if(bt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=BADGE.tierName(bt);bd.innerHTML=BADGE.svg(bt,18);b.append(bd)}const ht=HERO.tierOf(heroOf(r));if(ht>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=HERO.tierName(ht);bd.innerHTML=HERO.svg(ht,18);b.append(bd)}const ct=TREAS.tierOf(treasOf(r));if(ct>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=TREAS.tierName(ct);bd.innerHTML=TREAS.svg(ct,18);b.append(bd)}const dt=DIEH.tierOf(diehOf(r));if(dt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=DIEH.tierName(dt);bd.innerHTML=DIEH.svg(dt,18);b.append(bd)}const pt=podOf(r);if(pt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=PODR.tierName(pt);bd.innerHTML=PODR.svg(pt,18);b.append(bd)}const qt=CHALB.tierOf(chalOf(r));if(qt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=CHALB.tierName(qt);bd.innerHTML=CHALB.svg(qt,18);b.append(bd)}}if(i<5)li.classList.add('p'+(i+1));
     const c=document.createElement('span');c.className='s';c.textContent=Number(r.score).toLocaleString();
     li.append(a,mk,b,c);ol.append(li);
   });
   requestAnimationFrame(fitBadges);
   $('lbnote').textContent=(rows.length?rows.length+' player'+(rows.length>1?'s':'')+' today':'No scores yet today. Be the first.')+' · Group: '+GROUP+(postErr?' · Score not posted: '+postErr:'');
 }
-let skCol=true,bkCol=true,hbCol=true,tcCol=true,dlCol=true,prCol=true;
+let skCol=true,bkCol=true,hbCol=true,tcCol=true,dlCol=true,prCol=true,ccCol=true;
 async function loadLB(){
   if(!ready)return;
   try{const q=cols=>api('scores?select='+cols+'&day=eq.'+today+'&grp=eq.'+encodeURIComponent(GROUP)+'&v=eq.14&order=score.desc&limit=100');
-    const cols=()=>'pid,name,score,level'+(skCol?',skin':'')+(bkCol?',bk':'')+(hbCol?',hb':'')+(tcCol?',tc':'')+(dlCol?',dl':'')+(prCol?',pr':'');let r=await q(cols());if(r.status==400&&prCol){prCol=false;r=await q(cols())}if(r.status==400&&dlCol){dlCol=false;r=await q(cols())}if(r.status==400&&tcCol){tcCol=false;r=await q(cols())}if(r.status==400&&hbCol){hbCol=false;r=await q(cols())}if(r.status==400&&bkCol){bkCol=false;r=await q(cols())}if(r.status==400&&skCol){skCol=false;r=await q(cols())}
+    const cols=()=>'pid,name,score,level'+(skCol?',skin':'')+(bkCol?',bk':'')+(hbCol?',hb':'')+(tcCol?',tc':'')+(dlCol?',dl':'')+(prCol?',pr':'')+(ccCol?',cc':'');let r=await q(cols());if(r.status==400&&ccCol){ccCol=false;r=await q(cols())}if(r.status==400&&prCol){prCol=false;r=await q(cols())}if(r.status==400&&dlCol){dlCol=false;r=await q(cols())}if(r.status==400&&tcCol){tcCol=false;r=await q(cols())}if(r.status==400&&hbCol){hbCol=false;r=await q(cols())}if(r.status==400&&bkCol){bkCol=false;r=await q(cols())}if(r.status==400&&skCol){skCol=false;r=await q(cols())}
     if(!r.ok)throw await why(r);rows=await r.json();renderLB();skGold()}
   catch(e){$('lbnote').textContent='Could not load the leaderboard: '+(e&&e.msg||e&&e.message||e)}
 }
 async function submit(s,l){
   if(!ready){$('lbnote').textContent='Leaderboard not set up yet: add your Supabase details to config.js.';return}
-  try{const body={day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14,skin:SKINS[skinI].id,bk:skSt.boss|0,hb:skSt.hi|0,tc:skSt.cubes|0,dl:skSt.days|0,pr:PODR.tierOf(skSt.pod)+1};
+  try{const body={day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14,skin:SKINS[skinI].id,bk:skSt.boss|0,hb:skSt.hi|0,tc:skSt.cubes|0,dl:skSt.days|0,pr:PODR.tierOf(skSt.pod)+1,cc:skSt.chal.n|0};
     let r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)});
     // older boards have no skin column yet: post again without it
-    for(let k=0;k<6&&!r.ok&&r.status==400;k++){let t='';try{t=await r.clone().text()}catch(e){}let ch=0;if(/\bpr\b/.test(t)&&'pr' in body){prCol=false;delete body.pr;ch=1}else if(/\bdl\b/.test(t)&&'dl' in body){dlCol=false;delete body.dl;ch=1}else if(/\btc\b/.test(t)&&'tc' in body){tcCol=false;delete body.tc;ch=1}else if(/\bhb\b/.test(t)&&'hb' in body){hbCol=false;delete body.hb;ch=1}else if(/\bbk\b/.test(t)&&'bk' in body){bkCol=false;delete body.bk;ch=1}else if(/skin/i.test(t)&&'skin' in body){skCol=false;delete body.skin;ch=1}if(!ch)break;r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}
+    for(let k=0;k<7&&!r.ok&&r.status==400;k++){let t='';try{t=await r.clone().text()}catch(e){}let ch=0;if(/\bcc\b/.test(t)&&'cc' in body){ccCol=false;delete body.cc;ch=1}else if(/\bpr\b/.test(t)&&'pr' in body){prCol=false;delete body.pr;ch=1}else if(/\bdl\b/.test(t)&&'dl' in body){dlCol=false;delete body.dl;ch=1}else if(/\btc\b/.test(t)&&'tc' in body){tcCol=false;delete body.tc;ch=1}else if(/\bhb\b/.test(t)&&'hb' in body){hbCol=false;delete body.hb;ch=1}else if(/\bbk\b/.test(t)&&'bk' in body){bkCol=false;delete body.bk;ch=1}else if(/skin/i.test(t)&&'skin' in body){skCol=false;delete body.skin;ch=1}if(!ch)break;r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}
     if(!r.ok&&r.status!=409)throw await why(r);postErr='';const o=JSON.parse(LS.get(OFF)||'null');if(o){o.posted=1;LS.set(OFF,JSON.stringify(o))}loadLB()}
   catch(e){postErr=String(e&&e.msg||e&&e.message||e);console.error('Pulse Lane post failed',e);$('lbnote').textContent='Your score could not be posted: '+postErr;loadLB()}
 }
