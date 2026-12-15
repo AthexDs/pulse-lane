@@ -1117,7 +1117,7 @@ function start(){try{$("cab").scrollIntoView({block:"nearest",behavior:"smooth"}
   master.gain.cancelScheduledValues(ac.currentTime);master.gain.setValueAtTime(.75,ac.currentTime);
   official=!LS.get(OFF);
   t0=ac.currentTime+.25;nextT=t0;stepI=0;genTo=0;obs=[];gems=[];stars=[];starNext=0;meter=0;meterFlash=-9;pws={};humOff();magOff();starHumOff();magnetEnd=-1e9;drill=null;drillNext=-1e9;lastMile=0;disco=false;rainbow=false;boss=null;bossDone=false;bossSkip=0;skRun={pw:0,laser:0,boost:0,maxL:1,boss:false};$('hs').classList.remove('gold','diamond','mile','rainbow','alarm');$('spark').classList.remove('on');pops=[];invUntil=0;banner=null;trail=[];laser=null;lastLaser=-1e9;lives=0;frozen=null;specials=[];cv.style.filter='';parts=[];score=0;dodged=0;lvl=0;lane=1;laneX=1;shownL=0;flashAt=-9;
-  st='play';skRevAt=0;$('start').hidden=true;$('over').hidden=true;$('copied').textContent='';
+  st='play';skRevAt=0;try{dayMark()}catch(e){}$('start').hidden=true;$('over').hidden=true;$('copied').textContent='';
   clearInterval(timer);timer=setInterval(sched,25);sched();cv.focus();
 }
 // Energy Drink unlock: get hit within 5 s after a revive's invincibility wears off
@@ -1736,6 +1736,9 @@ let skRun={pw:0,laser:0,boost:0,maxL:1,boss:false},skBusy=false;
 const skSave=()=>LS.set('pl_stats',JSON.stringify(skSt));
 if(typeof skSt.boss!='number')skSt.boss=0;
 if(typeof skSt.hi!='number')skSt.hi=0;
+if(typeof skSt.days!='number')skSt.days=0;
+// Skull Badge: each new local calendar day you start a run counts once
+function dayMark(){const d=new Date(),k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();if(skSt.dayK!=k){skSt.dayK=k;skSt.days=(skSt.days|0)+1;skSave();try{badgeBox()}catch(e){}}}
 const skOpen=i=>skOwn.has(SKINS[i].id)&&!skQ.includes(SKINS[i].id);
 if(!skOpen(skinI))skinI=0;
 function skGrant(id){if(skOwn.has(id)||!SK_HOW[id])return;skOwn.add(id);skQ.push(id);LS.set('pl_unl',JSON.stringify([...skOwn]));LS.set('pl_unlq',JSON.stringify(skQ))}
@@ -2301,7 +2304,7 @@ requestAnimationFrame(frame);
 // (power-ups, cooldowns, boost, the boss) is moved forward by the length of the pause when play starts again.
 // Resuming counts down 3, 2, 1 with no invincibility afterwards.
 // ---- Sound report (pause screen): which part of the game made each sound, per level and per break ----
-const PL_BUILD='2026-12-15 r9 (wide board)';
+const PL_BUILD='2026-12-15 r10 (skull badge)';
 const SR={ctx:null,segs:[],cur:null,an:null,td:null,fd:null,act:0,lastSt:'idle'};
 {const W=(n,f)=>function(...a){const p=SR.ctx;SR.ctx=n;try{return f.apply(this,a)}finally{SR.ctx=p}};
  const K=(n,f)=>function(...a){const s=SR.cur;if(s&&st=='play'){const k=(SR.ctx||'other')+' '+n;s.k[k]=(s.k[k]||0)+1}return f.apply(this,a)};
@@ -2659,6 +2662,68 @@ const tierOf=n=>{let t=-1;TIERS.forEach((v,i)=>{if(n>=v)t=i});return t};
 const SC={};const svg=(t,sz)=>{const k=t+'_'+sz;return t==4?ART[4](sz):(SC[k]||(SC[k]=ART[Math.max(0,t)](sz)))};
 const tierName=t=>'Treasure Hunter - '+TIERS[Math.max(0,t)].toLocaleString('en-US')+' Cubes';
 return {TIERS,tierOf,svg,tierName}})();
+// ---- Badges: Skull Badge (days played: 7, 14, 30, 60, 80, 100, 300) ----
+const DIEH=(()=>{
+const SKULL=(()=>{
+const K='#1a1014',W='#ffffff',G='#ffd34d',GD='#c98a00',RB=['#ff3b3b','#ff9f1c','#ffe14d','#4dff88','#29d8ff','#5b6cff','#d14dff'];
+const BONE={bone:['#f4efe2','#c9bfa8'],stone:['#b7bcc4','#7d838c'],gold:['#ffd34d','#c98a00'],crystal:['#bfefff','#5fb8e8'],red:['#ff6b6b','#b8323a'],shadow:['#6b5b8a','#45385e']};
+let uq=0;
+const px=m=>{let s='';for(let y=0;y<16;y++){let x=0;while(x<16){const c=m[x+','+y];if(!c){x++;continue}let e=x+1;while(e<16&&m[e+','+y]==c)e++;s+=`<rect x="${x}" y="${y}" width="${e-x+.02}" height="1.02" fill="${c}"/>`;x=e}}return s};
+const put=(m,pts,c)=>{pts.forEach(([x,y])=>{if(x>=0&&y>=0&&x<16&&y<16)m[x+','+y]=c});return m};
+const HALF=['.....KKK','...KKBBB','..KBBBBB','.KBBBBBB','.KBBBBBB','.KBEEEBB','.KBEEEBB','.KBBEBBB','..KBBBBN','..KKBBBB','...KTKTK','....KKKK'];
+// returns {m, jaw, eyes} maps; dy shifts down
+function skull(o={}){const {bone='bone',eye='#1a1014',glint=null,dy=2,crack=false,goldTooth=false,out=K,nose=null,teeth=null,split=null}=o;const [b,s]=Array.isArray(bone)?bone:BONE[bone];const m={},jaw={},eyes={};
+  HALF.forEach((row,i)=>{const y=i+dy;for(let x=0;x<8;x++){const ch=row[x];if(ch=='.')continue;[x,15-x].forEach((xx,side)=>{let c;
+    if(ch=='K')c=out;else if(ch=='B')c=(split&&side==1)?split:b;else if(ch=='E')c=eye;else if(ch=='N')c=nose||out;else if(ch=='T')c=teeth||((split&&side==1)?split:b);
+    const tgt=i>=10?jaw:(ch=='E'?eyes:m);tgt[xx+','+y]=c})}});
+  // shade right inner edge
+  if(!split)for(let y=0;y<16;y++)for(let x=15;x>=8;x--){const k=x+','+y;if(m[k]==out&&m[(x-1)+','+y]==b){m[(x-1)+','+y]=s;break}}
+  if(glint)[[4,dy+5],[11,dy+5]].forEach(([x,y])=>eyes[x+','+y]=glint);
+  if(crack)put(m,[[6,dy+1],[7,dy+2],[6,dy+3]],K);
+  if(goldTooth)put(jaw,[[6,dy+10]],G);
+  return {m,jaw,eyes}}
+const flat=sk=>Object.assign({},sk.m,sk.eyes,sk.jaw);
+const crossbones=(m,c='#f4efe2',d='#c9bfa8')=>{const pts=[[0,0],[1,0],[0,1],[1,1],[2,2],[3,3],[12,12],[13,13],[14,14],[15,14],[14,15],[15,15]];put(m,pts,c);put(m,pts.map(([x,y])=>[15-x,y]),c);put(m,[[1,0],[14,15],[14,0],[1,15]],d);return m};
+const horns=(m,c='#f4efe2',dy=2)=>put(m,[[2,dy+1],[1,dy],[1,dy-1],[2,dy-2],[13,dy+1],[14,dy],[14,dy-1],[13,dy-2]].map(([x,y])=>[x,y]),c);
+const crown=(m,y=0,c=G,d=GD,g1='#ff3b4a',g2='#29d8ff')=>{put(m,[[5,y],[7,y],[8,y],[10,y]],c);for(let x=5;x<=10;x++)put(m,[[x,y+1]],c);for(let x=5;x<=10;x++)put(m,[[x,y+2]],d);put(m,[[7,y+1]],g1);put(m,[[8,y+1]],g2);return m};
+const wings=(m,c=W,d='#9fe6ff')=>{put(m,[[0,6],[0,7],[1,7],[0,8],[1,8],[0,9],[1,9],[1,10]],c);put(m,[[15,6],[15,7],[14,7],[15,8],[14,8],[15,9],[14,9],[14,10]],c);put(m,[[0,10],[15,10]],d);return m};
+const phones=(m,c='#29d8ff',d='#1a6f8f')=>{for(let x=3;x<=12;x++)put(m,[[x,0]],c);put(m,[[2,1],[13,1],[1,2],[14,2],[1,3],[14,3],[1,4],[14,4]],c);put(m,[[0,6],[1,6],[0,7],[1,7],[0,8],[1,8],[0,9],[1,9],[14,6],[15,6],[14,7],[15,7],[14,8],[15,8],[14,9],[15,9]],d);put(m,[[1,7],[14,7]],c);return m};
+const bandana=(m,c='#ff3b4a',dy=2)=>{for(let x=3;x<=12;x++)put(m,[[x,dy+1]],c);for(let x=2;x<=13;x++)put(m,[[x,dy+2]],c);put(m,[[5,dy+1],[9,dy+2]],W);put(m,[[14,dy+3],[15,dy+4],[14,dy+5]],c);return m};
+const burst=m=>{[[0,0],[15,0],[0,15],[15,15],[0,8],[15,8],[8,15]].forEach(([x,y],i)=>put(m,[[x,y]],RB[i%7]));return m};
+const drip=(m,c='#4dff88',dy=2)=>put(m,[[4,dy+10],[4,dy+11],[11,dy+10],[11,dy+11],[11,dy+12]],c);
+const flameA=()=>put(put(put({},[[4,1],[6,0],[9,0],[11,1],[7,1],[8,1]],'#ff3b3b'),[[5,1],[6,1],[9,1],[10,1],[7,0]],'#ff9f1c'),[[8,0]],'#ffe14d');
+const flameB=()=>put(put(put({},[[5,0],[7,1],[10,0],[4,1],[11,1],[8,1]],'#ff3b3b'),[[5,1],[6,1],[9,1],[10,1],[8,0]],'#ff9f1c'),[[7,0]],'#ffe14d');
+const flick=(a,b)=>`<g>${px(a)}<animate attributeName="opacity" values="1;0" dur=".5s" repeatCount="indefinite" calcMode="discrete"/></g><g opacity="0">${px(b)}<animate attributeName="opacity" values="0;1" dur=".5s" repeatCount="indefinite" calcMode="discrete"/></g>`;
+const sp=(x,y)=>[[x,y],[x-1,y],[x+1,y],[x,y-1],[x,y+1]];
+const twk=pts=>px(Object.fromEntries(pts.map(([x,y])=>[x+','+y,W])));
+// sk: skull object; extras: map drawn behind (back) or on top (top)
+const wrap=(sk,{back={},top={},topSvg='',glowEyes=null,chomp=false,hue=false,glow=null,twinkle=null,shine=false}={},sz=18)=>{const id='sk'+(++uq);let defs='',attr='';
+  if(shine)defs+=`<clipPath id="${id}c">${px(sk.m)}${px(sk.jaw)}</clipPath>`;
+  if(hue){defs=`<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="0"><animate attributeName="values" from="0" to="360" dur="3s" repeatCount="indefinite"/></feColorMatrix></filter>`;attr=` filter="url(#${id})"`}
+  let jaw=px(sk.jaw);if(chomp)jaw=`<g><animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 1;0 0;0 1" dur="1.2s" repeatCount="indefinite" calcMode="discrete"/>${jaw}</g>`;
+  let eyes=px(sk.eyes);if(glowEyes)eyes+=`<g>${px(Object.fromEntries(Object.keys(sk.eyes).map(k=>[k,glowEyes])))}<animate attributeName="opacity" values=".15;1;.15" dur="1.6s" repeatCount="indefinite"/></g>`;
+  let out=px(back)+`<g${attr}>${px(sk.m)}${jaw}${eyes}</g>`+px(top)+topSvg;
+  if(shine)out+=`<g clip-path="url(#${id}c)"><polygon points="-7,16 -4,16 4,0 1,0" fill="#fff" opacity=".75"><animateTransform attributeName="transform" type="translate" values="0 0;20 0;20 0" keyTimes="0;.45;1" dur="2.4s" repeatCount="indefinite"/></polygon></g>`;
+  if(glow)out=`<circle cx="8" cy="8" r="7.8" fill="${glow}" opacity=".3"/>`+out;
+  if(twinkle)out+=`<g>${twinkle}<animate attributeName="opacity" values="1;.15;1" dur="1.4s" repeatCount="indefinite"/></g>`;
+  return `<svg viewBox="0 0 16 16" width="${sz}" height="${sz}" shape-rendering="crispEdges" aria-hidden="true">${defs?'<defs>'+defs+'</defs>':''}${out}</svg>`};
+return {px,put,skull,flat,crossbones,horns,crown,wings,phones,bandana,burst,drip,flameA,flameB,flick,sp,twk,wrap,G,GD,RB}})();
+
+const {px,put,skull:S,crossbones:XB,crown,drip,sp,twk,wrap,G,GD}=SKULL;
+const RED='#ff3b3b',GRN='#4dff88',PUR='#d14dff';
+const ART=[
+ sz=>wrap(S({bone:'stone'}),{},sz),
+ sz=>wrap(S(),{back:XB({})},sz),
+ sz=>wrap(S({goldTooth:true}),{back:XB({}),glowEyes:RED},sz),
+ sz=>wrap(S({eye:'#5b1f7a'}),{back:XB({}),glow:PUR,glowEyes:PUR},sz),
+ sz=>wrap(S(),{back:XB({}),glow:GRN,glowEyes:GRN,top:drip({})},sz),
+ sz=>wrap(S({bone:'gold'}),{back:XB({},G,GD),top:crown({},0),glowEyes:RED},sz),
+ sz=>wrap(S({bone:['#d42a2a','#8e1515'],eye:'#0d0a0c'}),{back:XB({},'#d42a2a','#8e1515'),top:Object.assign(put({},[[5,2],[5,3],[10,2],[10,3],[10,4],[7,2]],'#5a0b0b'),put(crown({},0,'#5a4a52','#3a2e36','#ff3b3b','#ff3b3b'),[[5,0],[7,0],[8,0],[10,0]],'#ff3b3b')),glow:'#ff1f2f',glowEyes:'#ffffff'},sz)];
+const TIERS=[7,14,30,60,80,100,300];
+const tierOf=n=>{let t=-1;TIERS.forEach((v,i)=>{if(n>=v)t=i});return t};
+const SC={};const svg=(t,sz)=>{const k=t+'_'+sz;return SC[k]||(SC[k]=ART[Math.max(0,t)](sz))};
+const tierName=t=>'Skull Badge - '+TIERS[Math.max(0,t)]+' Days Played';
+return {TIERS,tierOf,svg,tierName}})();
 function badgeBox(){
   const g=$('bgrid');if(!g)return;const T=BADGE.TIERS,n=skSt.boss|0,t=BADGE.tierOf(n);
   let tip;if(t<0)tip='Boss Slayer - 1 Boss Kill';
@@ -2670,13 +2735,17 @@ function badgeBox(){
   const C3=TREAS.TIERS,cn=skSt.cubes|0,ct=TREAS.tierOf(cn);
   let tip3;if(ct<0)tip3=TREAS.tierName(0);
   else{tip3='Treasure Hunter - '+cn.toLocaleString()+' Cubes Collected';const nx=C3[ct+1];tip3+=nx?'\n'+(nx-cn).toLocaleString()+' cubes for Next Badge Upgrade':'\nMax Badge Reached'}
-  g.innerHTML=slot(t>=0,tip,BADGE.svg(t,22))+slot(ht>=0,tip2,HERO.svg(ht,24))+slot(ct>=0,tip3,TREAS.svg(ct,24));
+  const D4=DIEH.TIERS,dn=skSt.days|0,dt=DIEH.tierOf(dn);
+  let tip4;if(dt<0)tip4=DIEH.tierName(0);
+  else{tip4='Skull Badge - '+dn+' Days Played';const nx=D4[dt+1];tip4+=nx?'\n'+(nx-dn)+' day'+(nx-dn==1?'':'s')+' for Next Badge Upgrade':'\nMax Badge Reached'}
+  g.innerHTML=slot(t>=0,tip,BADGE.svg(t,22))+slot(ht>=0,tip2,HERO.svg(ht,24))+slot(ct>=0,tip3,TREAS.svg(ct,24))+slot(dt>=0,tip4,DIEH.svg(dt,24));
 }
 const bdgOf=r=>{let k=Number(r.bk)||0;if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.boss|0);return k};
 const treasOf=r=>{let k=Number(r.tc)||0;if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.cubes|0);return k};
 // badges overlap only on rows where the name would otherwise be cut off
 function fitBadges(){document.querySelectorAll('#lb li').forEach(li=>{if(!li.querySelector('.bd+.bd'))return;li.classList.remove('tight');const nm=li.querySelector('.nm');if(nm&&nm.clientWidth&&nm.scrollWidth>nm.clientWidth+1)li.classList.add('tight')})}
 try{new ResizeObserver(()=>fitBadges()).observe($('lb'))}catch(e){}
+const diehOf=r=>{let k=Number(r.dl)||0;if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.days|0);return k};
 const heroOf=r=>{let k=Math.max(Number(r.hb)||0,Number(r.s!=null?r.s:r.score)||0);if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.hi|0);return k};
 (()=>{const tp=document.createElement('div');tp.id='btip';document.body.append(tp);let cur=null,hid=0;
   const show=el=>{cur=el;tp.textContent=el.dataset.tip;const b=el.getBoundingClientRect();tp.classList.add('on');const w=tp.offsetWidth,h=tp.offsetHeight;
@@ -2692,27 +2761,27 @@ function renderRows(){
   rows.slice(0,100).forEach((r,i)=>{
     const li=document.createElement('li');if(r.pid==uid)li.className='me';
     const a=document.createElement('span');a.className='r';a.textContent=i+1;
-    const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);{const bk=bdgOf(r),bt=BADGE.tierOf(bk);if(bt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=BADGE.tierName(bt);bd.innerHTML=BADGE.svg(bt,18);b.append(bd)}const ht=HERO.tierOf(heroOf(r));if(ht>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=HERO.tierName(ht);bd.innerHTML=HERO.svg(ht,18);b.append(bd)}const ct=TREAS.tierOf(treasOf(r));if(ct>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=TREAS.tierName(ct);bd.innerHTML=TREAS.svg(ct,18);b.append(bd)}}if(i<5)li.classList.add('p'+(i+1));
+    const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);{const bk=bdgOf(r),bt=BADGE.tierOf(bk);if(bt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=BADGE.tierName(bt);bd.innerHTML=BADGE.svg(bt,18);b.append(bd)}const ht=HERO.tierOf(heroOf(r));if(ht>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=HERO.tierName(ht);bd.innerHTML=HERO.svg(ht,18);b.append(bd)}const ct=TREAS.tierOf(treasOf(r));if(ct>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=TREAS.tierName(ct);bd.innerHTML=TREAS.svg(ct,18);b.append(bd)}const dt=DIEH.tierOf(diehOf(r));if(dt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=DIEH.tierName(dt);bd.innerHTML=DIEH.svg(dt,18);b.append(bd)}}if(i<5)li.classList.add('p'+(i+1));
     const c=document.createElement('span');c.className='s';c.textContent=Number(r.score).toLocaleString();
     li.append(a,mk,b,c);ol.append(li);
   });
   requestAnimationFrame(fitBadges);
   $('lbnote').textContent=(rows.length?rows.length+' player'+(rows.length>1?'s':'')+' today':'No scores yet today. Be the first.')+' · Group: '+GROUP+(postErr?' · Score not posted: '+postErr:'');
 }
-let skCol=true,bkCol=true,hbCol=true,tcCol=true;
+let skCol=true,bkCol=true,hbCol=true,tcCol=true,dlCol=true;
 async function loadLB(){
   if(!ready)return;
   try{const q=cols=>api('scores?select='+cols+'&day=eq.'+today+'&grp=eq.'+encodeURIComponent(GROUP)+'&v=eq.14&order=score.desc&limit=100');
-    const cols=()=>'pid,name,score,level'+(skCol?',skin':'')+(bkCol?',bk':'')+(hbCol?',hb':'')+(tcCol?',tc':'');let r=await q(cols());if(r.status==400&&tcCol){tcCol=false;r=await q(cols())}if(r.status==400&&hbCol){hbCol=false;r=await q(cols())}if(r.status==400&&bkCol){bkCol=false;r=await q(cols())}if(r.status==400&&skCol){skCol=false;r=await q(cols())}
+    const cols=()=>'pid,name,score,level'+(skCol?',skin':'')+(bkCol?',bk':'')+(hbCol?',hb':'')+(tcCol?',tc':'')+(dlCol?',dl':'');let r=await q(cols());if(r.status==400&&dlCol){dlCol=false;r=await q(cols())}if(r.status==400&&tcCol){tcCol=false;r=await q(cols())}if(r.status==400&&hbCol){hbCol=false;r=await q(cols())}if(r.status==400&&bkCol){bkCol=false;r=await q(cols())}if(r.status==400&&skCol){skCol=false;r=await q(cols())}
     if(!r.ok)throw await why(r);rows=await r.json();renderLB();skGold()}
   catch(e){$('lbnote').textContent='Could not load the leaderboard: '+(e&&e.msg||e&&e.message||e)}
 }
 async function submit(s,l){
   if(!ready){$('lbnote').textContent='Leaderboard not set up yet: add your Supabase details to config.js.';return}
-  try{const body={day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14,skin:SKINS[skinI].id,bk:skSt.boss|0,hb:skSt.hi|0,tc:skSt.cubes|0};
+  try{const body={day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14,skin:SKINS[skinI].id,bk:skSt.boss|0,hb:skSt.hi|0,tc:skSt.cubes|0,dl:skSt.days|0};
     let r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)});
     // older boards have no skin column yet: post again without it
-    for(let k=0;k<4&&!r.ok&&r.status==400;k++){let t='';try{t=await r.clone().text()}catch(e){}let ch=0;if(/\btc\b/.test(t)&&'tc' in body){tcCol=false;delete body.tc;ch=1}else if(/\bhb\b/.test(t)&&'hb' in body){hbCol=false;delete body.hb;ch=1}else if(/\bbk\b/.test(t)&&'bk' in body){bkCol=false;delete body.bk;ch=1}else if(/skin/i.test(t)&&'skin' in body){skCol=false;delete body.skin;ch=1}if(!ch)break;r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}
+    for(let k=0;k<5&&!r.ok&&r.status==400;k++){let t='';try{t=await r.clone().text()}catch(e){}let ch=0;if(/\bdl\b/.test(t)&&'dl' in body){dlCol=false;delete body.dl;ch=1}else if(/\btc\b/.test(t)&&'tc' in body){tcCol=false;delete body.tc;ch=1}else if(/\bhb\b/.test(t)&&'hb' in body){hbCol=false;delete body.hb;ch=1}else if(/\bbk\b/.test(t)&&'bk' in body){bkCol=false;delete body.bk;ch=1}else if(/skin/i.test(t)&&'skin' in body){skCol=false;delete body.skin;ch=1}if(!ch)break;r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}
     if(!r.ok&&r.status!=409)throw await why(r);postErr='';const o=JSON.parse(LS.get(OFF)||'null');if(o){o.posted=1;LS.set(OFF,JSON.stringify(o))}loadLB()}
   catch(e){postErr=String(e&&e.msg||e&&e.message||e);console.error('Pulse Lane post failed',e);$('lbnote').textContent='Your score could not be posted: '+postErr;loadLB()}
 }
