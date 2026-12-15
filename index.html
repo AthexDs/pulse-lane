@@ -282,6 +282,21 @@ li .n .ic svg{margin:0 auto}
 /* character picker arrows: drawn chevrons, centred in the circle */
 .skp .skarr{display:grid;place-items:center}
 .skp .skarr svg{display:block;width:16px;height:16px}
+
+/* ---- Badges ---- */
+li .n{display:flex;align-items:center;min-width:0}
+li .n .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+li .n .ic{flex:none}
+li .n .bd{flex:none;display:inline-flex;margin-left:5px;width:18px;height:18px;cursor:help}
+li .n .bd svg{display:block}
+.bbox{margin-top:12px;padding:10px 12px 12px;border:1.5px solid #ffffff38;border-radius:14px;background:#1b1c20}
+.bbox h4{margin:0 0 8px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#cfd3da}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,34px);gap:8px}
+.bslot{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#26272c;border:1.5px solid #ffffff22;cursor:help;padding:0;font:inherit}
+.bslot.off svg{filter:grayscale(1) brightness(.75);opacity:.45}
+.bslot.on{border-color:#ffffff55;background:#2c2d33}
+#btip{position:fixed;z-index:9999;pointer-events:none;max-width:240px;padding:6px 9px;border-radius:8px;background:#0c0c0e;border:1px solid #ffffff40;color:#fff;font:600 12px/1.35 system-ui,sans-serif;box-shadow:0 4px 14px #000a;opacity:0;transition:opacity .12s;white-space:pre-line}
+#btip.on{opacity:1}
 </style>
 <style id="pl-lock-css">
 /* Mobile play lock: while a run is live and unpaused, the game fills the screen and the page cannot scroll or bounce */
@@ -393,6 +408,7 @@ main>.side-r{overflow:hidden!important}
     <div id="lblock" class="locked"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" fill="#1ee8ff"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="#1ee8ff" stroke-width="2.2"/><circle cx="12" cy="15.5" r="1.6" fill="#111113"/></svg><b>Board locked</b><span>Finish today's run to see where you rank.</span></div>
     <ol id="lb" hidden></ol>
     <p class="note" id="lbnote">Loading scores…</p>
+    <div class="bbox" id="bbox"><h4>Badges</h4><div class="bgrid" id="bgrid"></div></div>
     <p class="note">A new song and a fresh board every day at midnight, your local time.</p>
     <p class="credit">Created by Drew S.</p>
   </aside>
@@ -1419,7 +1435,7 @@ function bossHit(now){
   else{b.dieAt=now;if(ac){sweep(ac.currentTime,220,28,2.4,.22);noise(ac.currentTime,'lowpass',320,.4,2.4,null,fx)}obs=obs.filter(o=>!(o.boss&&o.t>vt-.01));gems=gems.filter(g=>g.t<vt);say('BOSS DOWN!','top',[255,220,120])}
 }
 function bossEnd(){
-  boss=null;bossDone=true;disco=true;skRun.boss=true;
+  boss=null;bossDone=true;disco=true;skRun.boss=true;skSt.boss++;skSave();try{badgeBox()}catch(e){}
   $('hs').classList.remove('alarm');if(rainbow){$('hs').classList.add('rainbow');$('spark').classList.add('on')}
   // the song jumps ahead to the level-52 Special Break
   ensureLvl(SPECIAL_L+2);const b0=lvlStart[SPECIAL_L],d=barStart(b0)-vnow();t0-=d;bossSkip+=d;stepI=b0*16;genTo=b0;nextT=t0+stepTime(stepI);obs=[];gems=[];
@@ -1711,6 +1727,7 @@ let skQ=skJ('pl_unlq',[]).filter(id=>SK_HOW[id]);
 const skSt=Object.assign({cubes:0,pops:0,lives:0,smashed:0,deaths:0},skJ('pl_stats',{}));
 let skRun={pw:0,laser:0,boost:0,maxL:1,boss:false},skBusy=false;
 const skSave=()=>LS.set('pl_stats',JSON.stringify(skSt));
+if(typeof skSt.boss!='number')skSt.boss=0;
 const skOpen=i=>skOwn.has(SKINS[i].id)&&!skQ.includes(SKINS[i].id);
 if(!skOpen(skinI))skinI=0;
 function skGrant(id){if(skOwn.has(id)||!SK_HOW[id])return;skOwn.add(id);skQ.push(id);LS.set('pl_unl',JSON.stringify([...skOwn]));LS.set('pl_unlq',JSON.stringify(skQ))}
@@ -2276,7 +2293,7 @@ requestAnimationFrame(frame);
 // (power-ups, cooldowns, boost, the boss) is moved forward by the length of the pause when play starts again.
 // Resuming counts down 3, 2, 1 with no invincibility afterwards.
 // ---- Sound report (pause screen): which part of the game made each sound, per level and per break ----
-const PL_BUILD='2026-12-15 r5 (laser flash fix)';
+const PL_BUILD='2026-12-15 r6 (badges)';
 const SR={ctx:null,segs:[],cur:null,an:null,td:null,fd:null,act:0,lastSt:'idle'};
 {const W=(n,f)=>function(...a){const p=SR.ctx;SR.ctx=n;try{return f.apply(this,a)}finally{SR.ctx=p}};
  const K=(n,f)=>function(...a){const s=SR.cur;if(s&&st=='play'){const k=(SR.ctx||'other')+' '+n;s.k[k]=(s.k[k]||0)+1}return f.apply(this,a)};
@@ -2474,31 +2491,74 @@ function revealMe(fly){
     },120);
   },250);
 }
+// ---- Badges: Boss Slayer (one slot that upgrades at 1, 5, 10, 15, 20, 25 and 50 boss kills) ----
+const BADGE=(()=>{const R='#ff3b4a',RD='#a3121f',RL='#ff8a93',G='#ffd34d',GD='#c98a00';let uq=0;
+  const P=a=>a.map(p=>p.join(',')).join(' '),dm=(s,cx=12,cy=12)=>P([[cx,cy-s],[cx+s,cy],[cx,cy+s],[cx-s,cy]]);
+  const gem=(s=7.5)=>`<polygon points="${dm(s)}" fill="${R}"/>`;
+  const facet=(s=7.5)=>`<polygon points="${P([[12,12-s],[12+s,12],[12,12]])}" fill="${RL}"/><polygon points="${P([[12,12-s],[12-s,12],[12,12]])}" fill="${R}"/><polygon points="${P([[12-s,12],[12,12+s],[12,12]])}" fill="${RD}"/><polygon points="${P([[12+s,12],[12,12+s],[12,12]])}" fill="#d81f2f"/>`;
+  const rim=(s,c=G,w=1.4)=>`<polygon points="${dm(s)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+  const spark=r=>`<path d="M12 ${12-r}L${12+r*.28} ${12-r*.28}L${12+r} 12L${12+r*.28} ${12+r*.28}L12 ${12+r}L${12-r*.28} ${12+r*.28}L${12-r} 12L${12-r*.28} ${12-r*.28}Z" fill="#fff"/>`;
+  const star4=`<path d="M12 .8L14.2 9.8L23.2 12L14.2 14.2L12 23.2L9.8 14.2L.8 12L9.8 9.8Z" fill="${G}" transform="rotate(45 12 12)"/>`;
+  const star8=`<path d="M12 .5L14 8.5L20.1 3.9L15.5 10L23.5 12L15.5 14L20.1 20.1L14 15.5L12 23.5L10 15.5L3.9 20.1L8.5 14L.5 12L8.5 10L3.9 3.9L10 8.5Z" fill="${G}" stroke="${GD}" stroke-width=".6"/>`;
+  const wings=`<path d="M6 11.5C4 8.4 1.6 7.6 .2 8C1.2 9.2 1 10.2.6 11C1.6 11 2 11.8 1.4 12.6C2.6 12.6 3.4 13.2 3.4 14C4.4 13.6 5.4 13.6 6.2 14Z" fill="${G}"/><path d="M18 11.5C20 8.4 22.4 7.6 23.8 8C22.8 9.2 23 10.2 23.4 11C22.4 11 22 11.8 22.6 12.6C21.4 12.6 20.6 13.2 20.6 14C19.6 13.6 18.6 13.6 17.8 14Z" fill="${G}"/>`;
+  const crown=`<path d="M8.6 4.6L8 1L10.2 2.6L12 .4L13.8 2.6L16 1L15.4 4.6Z" fill="${G}" stroke="${GD}" stroke-width=".5" stroke-linejoin="round"/>`;
+  const shine=id=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-1 0;1 0;1 0" dur="2.4s" repeatCount="indefinite"/></linearGradient></defs><polygon points="${dm(7.5)}" fill="url(#${id})"/>`;
+  const rainbow=id=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b3b"/><stop offset=".25" stop-color="#ffd34d"/><stop offset=".5" stop-color="#4dff88"/><stop offset=".75" stop-color="#29d8ff"/><stop offset="1" stop-color="#d14dff"/><animateTransform attributeName="gradientTransform" type="rotate" values="0 .5 .5;360 .5 .5" dur="4s" repeatCount="indefinite"/></linearGradient></defs>`;
+  const TIERS=[1,5,10,15,20,25,50];
+  const ART=[
+    ()=>gem(),                                                            // 1   red diamond
+    ()=>facet(),                                                          // 5   cut gem
+    ()=>facet(7)+rim(7.4),                                                // 10  gold rim
+    ()=>star4+facet(6)+rim(6.2,GD,.8),                                    // 15  compass star
+    ()=>star8+facet(5.8)+rim(6,GD,.8),                                    // 20  sunburst
+    ()=>{const a='bgr'+(++uq),b='bgs'+uq;return rainbow(a)+star8+facet(6)+rim(6.4,`url(#${a})`,1.8)+shine(b)}, // 25 prismatic
+    ()=>{const b='bgs'+(++uq);return star8+wings+crown+facet(5.8)+rim(6)+shine(b)+spark(1.8)}];             // 50 champion
+  const tierOf=n=>{let t=-1;TIERS.forEach((v,i)=>{if(n>=v)t=i});return t};
+  const svg=(t,sz)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true">${ART[Math.max(0,t)]()}</svg>`;
+  const tierName=t=>'Boss Slayer - '+TIERS[Math.max(0,t)]+' Boss Kill'+(TIERS[Math.max(0,t)]>1?'s':'');
+  return {TIERS,tierOf,svg,tierName}})();
+
+function badgeBox(){
+  const g=$('bgrid');if(!g)return;const n=skSt.boss|0,t=BADGE.tierOf(n),T=BADGE.TIERS;
+  let tip;if(t<0)tip='Boss Slayer - 1 Boss Kill';
+  else{tip='Boss Slayer - '+n+' Boss Kill'+(n==1?'':'s');const nx=T[t+1];tip+=nx?'\n'+(nx-n)+' kill'+(nx-n==1?'':'s')+' for Next Badge Upgrade':'\nMax Badge Reached'}
+  g.innerHTML='<button type="button" class="bslot '+(t<0?'off':'on')+'" data-tip="'+tip+'" aria-label="'+tip.replace('\n',' · ')+'">'+BADGE.svg(t,22)+'</button>';
+}
+const bdgOf=r=>{let k=Number(r.bk)||0;if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.boss|0);return k};
+(()=>{const tp=document.createElement('div');tp.id='btip';document.body.append(tp);let cur=null,hid=0;
+  const show=el=>{cur=el;tp.textContent=el.dataset.tip;const b=el.getBoundingClientRect();tp.classList.add('on');const w=tp.offsetWidth,h=tp.offsetHeight;
+    let x=b.left+b.width/2-w/2;x=Math.max(6,Math.min(innerWidth-w-6,x));let y=b.top-h-8;if(y<6)y=b.bottom+8;tp.style.left=x+'px';tp.style.top=y+'px'};
+  const hide=()=>{cur=null;tp.classList.remove('on')};
+  document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el){if(el!=cur)show(el)}else if(cur)hide()});
+  document.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse')return;const el=e.target.closest&&e.target.closest('[data-tip]');if(el){show(el);clearTimeout(hid);hid=setTimeout(hide,2200)}else hide()},{passive:true});
+  addEventListener('scroll',hide,true);
+})();
+badgeBox();
 function renderRows(){
   const ol=$('lb');ol.textContent='';
   rows.slice(0,100).forEach((r,i)=>{
     const li=document.createElement('li');if(r.pid==uid)li.className='me';
     const a=document.createElement('span');a.className='r';a.textContent=i+1;
-    const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);if(i<5)li.classList.add('p'+(i+1));
+    const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);{const bk=bdgOf(r),bt=BADGE.tierOf(bk);if(bt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=BADGE.tierName(bt);bd.innerHTML=BADGE.svg(bt,18);b.append(bd)}}if(i<5)li.classList.add('p'+(i+1));
     const c=document.createElement('span');c.className='s';c.textContent=Number(r.score).toLocaleString();
     li.append(a,mk,b,c);ol.append(li);
   });
   $('lbnote').textContent=(rows.length?rows.length+' player'+(rows.length>1?'s':'')+' today':'No scores yet today. Be the first.')+' · Group: '+GROUP+(postErr?' · Score not posted: '+postErr:'');
 }
-let skCol=true;
+let skCol=true,bkCol=true;
 async function loadLB(){
   if(!ready)return;
   try{const q=cols=>api('scores?select='+cols+'&day=eq.'+today+'&grp=eq.'+encodeURIComponent(GROUP)+'&v=eq.14&order=score.desc&limit=100');
-    let r=await q(skCol?'pid,name,score,level,skin':'pid,name,score,level');if(skCol&&r.status==400){skCol=false;r=await q('pid,name,score,level')}
+    const cols=()=>'pid,name,score,level'+(skCol?',skin':'')+(bkCol?',bk':'');let r=await q(cols());if(r.status==400&&bkCol){bkCol=false;r=await q(cols())}if(r.status==400&&skCol){skCol=false;r=await q(cols())}
     if(!r.ok)throw await why(r);rows=await r.json();renderLB();skGold()}
   catch(e){$('lbnote').textContent='Could not load the leaderboard: '+(e&&e.msg||e&&e.message||e)}
 }
 async function submit(s,l){
   if(!ready){$('lbnote').textContent='Leaderboard not set up yet: add your Supabase details to config.js.';return}
-  try{const body={day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14,skin:SKINS[skinI].id};
+  try{const body={day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14,skin:SKINS[skinI].id,bk:skSt.boss|0};
     let r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)});
     // older boards have no skin column yet: post again without it
-    if(!r.ok&&r.status==400){let t='';try{t=await r.clone().text()}catch(e){}if(/skin/i.test(t)){skCol=false;delete body.skin;r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}}
+    for(let k=0;k<2&&!r.ok&&r.status==400;k++){let t='';try{t=await r.clone().text()}catch(e){}let ch=0;if(/\bbk\b/.test(t)&&'bk' in body){bkCol=false;delete body.bk;ch=1}else if(/skin/i.test(t)&&'skin' in body){skCol=false;delete body.skin;ch=1}if(!ch)break;r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}
     if(!r.ok&&r.status!=409)throw await why(r);postErr='';const o=JSON.parse(LS.get(OFF)||'null');if(o){o.posted=1;LS.set(OFF,JSON.stringify(o))}loadLB()}
   catch(e){postErr=String(e&&e.msg||e&&e.message||e);console.error('Pulse Lane post failed',e);$('lbnote').textContent='Your score could not be posted: '+postErr;loadLB()}
 }
