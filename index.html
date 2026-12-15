@@ -287,8 +287,9 @@ li .n .ic svg{margin:0 auto}
 li .n{display:flex;align-items:center;min-width:0}
 li .n .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 li .n .ic{flex:none}
-li .n .bd{flex:none;display:inline-flex;margin-left:5px;width:18px;height:18px;cursor:help}
+li .n .bd{flex:none;display:inline-flex;margin-left:4px;width:18px;height:18px;cursor:help}
 li .n .bd svg{display:block}
+li .n .bd+.bd{margin-left:2px}
 .bbox{background:var(--panel);border:2px solid #f4f2ea;border-radius:22px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .bbox h3{font:400 20px/1.1 Bungee,sans-serif;margin:0;color:var(--ink)}
 main>.bbox{grid-area:b;align-self:stretch}
@@ -1130,7 +1131,7 @@ function die(o){if(skRevAt&&st=='play'){const n=performance.now();if(n>=skRevAt&
     return;
   }
   humOff();magOff();starHumOff();drill=null;st='dead';deadAt=performance.now();clearInterval(timer);
-  skSt.deaths++;if(o&&o.k=='smash')skSt.smashed++;skRun.maxL=Math.max(skRun.maxL,lvl+1);skRunEnd();
+  skSt.deaths++;skSt.hi=Math.max(skSt.hi|0,Math.round(score)||0);try{badgeBox()}catch(e){}if(o&&o.k=='smash')skSt.smashed++;skRun.maxL=Math.max(skRun.maxL,lvl+1);skRunEnd();
   master.gain.setTargetAtTime(0,ac.currentTime,.15);
   const x=laneCenter(lane),y=H*.82,c=o.st?pal.ghost:(pal[o.k]||[150,158,172]);
   for(let i=0;i<48;i++){const a=Math.random()*6.28,v=80+Math.random()*320;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:Math.random()<.5?pal.pl.slice():c.slice()})}
@@ -1733,6 +1734,7 @@ const skSt=Object.assign({cubes:0,pops:0,lives:0,smashed:0,deaths:0},skJ('pl_sta
 let skRun={pw:0,laser:0,boost:0,maxL:1,boss:false},skBusy=false;
 const skSave=()=>LS.set('pl_stats',JSON.stringify(skSt));
 if(typeof skSt.boss!='number')skSt.boss=0;
+if(typeof skSt.hi!='number')skSt.hi=0;
 const skOpen=i=>skOwn.has(SKINS[i].id)&&!skQ.includes(SKINS[i].id);
 if(!skOpen(skinI))skinI=0;
 function skGrant(id){if(skOwn.has(id)||!SK_HOW[id])return;skOwn.add(id);skQ.push(id);LS.set('pl_unl',JSON.stringify([...skOwn]));LS.set('pl_unlq',JSON.stringify(skQ))}
@@ -2298,7 +2300,7 @@ requestAnimationFrame(frame);
 // (power-ups, cooldowns, boost, the boss) is moved forward by the length of the pause when play starts again.
 // Resuming counts down 3, 2, 1 with no invincibility afterwards.
 // ---- Sound report (pause screen): which part of the game made each sound, per level and per break ----
-const PL_BUILD='2026-12-15 r6 (badges)';
+const PL_BUILD='2026-12-15 r7 (score hero)';
 const SR={ctx:null,segs:[],cur:null,an:null,td:null,fd:null,act:0,lastSt:'idle'};
 {const W=(n,f)=>function(...a){const p=SR.ctx;SR.ctx=n;try{return f.apply(this,a)}finally{SR.ctx=p}};
  const K=(n,f)=>function(...a){const s=SR.cur;if(s&&st=='play'){const k=(SR.ctx||'other')+' '+n;s.k[k]=(s.k[k]||0)+1}return f.apply(this,a)};
@@ -2523,13 +2525,88 @@ const BADGE=(()=>{const R='#ff3b4a',RD='#a3121f',RL='#ff8a93',G='#ffd34d',GD='#c
   const tierName=t=>'Boss Slayer - '+TIERS[Math.max(0,t)]+' Boss Kill'+(TIERS[Math.max(0,t)]>1?'s':'');
   return {TIERS,tierOf,svg,tierName}})();
 
+// ---- Badges: Score Hero (best single-run score: 1M, 2M, 3M, 4M, 5M, 10M) ----
+const HERO=(()=>{
+const COIN=(()=>{
+const RB=['#ff3b3b','#ff9f1c','#ffe14d','#4dff88','#29d8ff','#5b6cff','#d14dff'];
+const OUT='#2a1840',W='#ffffff',G='#ffd34d',GD='#c98a00',K='#1a1024';
+let uq=0;
+const px=(m)=>{let s='';for(let y=0;y<16;y++){let x=0;while(x<16){const c=m[x+','+y];if(!c){x++;continue}let e=x+1;while(e<16&&m[e+','+y]==c)e++;s+=`<rect x="${x}" y="${y}" width="${e-x+.02}" height="1.02" fill="${c}"/>`;x=e}}return s};
+// coin: center (cx,cy) in pixel units (cell centers at i+.5), radius r
+function coin(o={}){const {cx=8,cy=8,r=6,fill='rows',out=OUT,shine=true,emb=null,embC=W,ring=null,sx=1}=o;const m={};
+  const ins=(x,y)=>((x+.5-cx)/sx)**2+(y+.5-cy)**2<=r*r;
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){if(!ins(x,y))continue;
+    const edge=!ins(x-1,y)||!ins(x+1,y)||!ins(x,y-1)||!ins(x,y+1);
+    let c;const dx=x+.5-cx,dy=y+.5-cy,d=Math.hypot(dx/sx,dy);
+    if(edge)c=out;
+    else if(fill=='rows'){const t=(y-(cy-r)-1)/(2*r-2);c=RB[Math.max(0,Math.min(6,Math.floor(t*7)))]}
+    else if(fill=='diag'){c=RB[((x+y)>>1)%7]}
+    else if(fill=='rings'){const ri=ring?r-1.9:r-1;c=RB[Math.min(ring?4:6,Math.floor(d/ri*(ring?5:5)))]}
+    else if(fill=='wheel'){const a=(Math.atan2(dy,dx)+Math.PI)/(2*Math.PI);c=RB[Math.floor(a*7)%7]}
+    else if(fill=='gold'){c=d<r-2.2?G:GD}
+    else c=fill;
+    if(ring&&!edge&&d>=r-1.9)c=ring;
+    m[x+','+y]=c}
+  if(shine){const sx0=Math.round(cx-r*0.55),sy0=Math.round(cy-r*0.55);[[sx0,sy0+1],[sx0+1,sy0],[sx0,sy0+2]].forEach(([x,y])=>{if(m[x+','+y]&&m[x+','+y]!=out)m[x+','+y]=W})}
+  if(emb)EMB[emb].forEach(([x,y])=>{const k=(x+Math.round(cx)-3)+','+(y+Math.round(cy)-3);if(m[k])m[k]=embC});
+  return m}
+// 5x5-ish emblems placed around the coin center
+const EMB={
+  note:[[3,0],[4,0],[3,1],[3,2],[3,3],[1,3],[2,3],[1,4],[2,4]],            // music note
+  star:[[2,0],[2,1],[0,2],[1,2],[2,2],[3,2],[4,2],[1,3],[2,3],[3,3],[1,4],[3,4]],
+  plus:[[2,1],[1,2],[2,2],[3,2],[2,3]],
+  slot:[[2,0],[2,1],[2,2],[2,3],[2,4]],
+  dia:[[2,0],[1,1],[3,1],[0,2],[4,2],[1,3],[3,3],[2,4]],
+  bolt:[[3,0],[2,1],[1,2],[2,2],[3,2],[2,3],[1,4]],
+  heart:[[1,1],[3,1],[0,1],[4,1],[0,2],[1,2],[2,2],[3,2],[4,2],[1,3],[2,3],[3,3],[2,4]].concat([[1,0],[3,0]]).filter(p=>!(p[1]==1&&(p[0]==0||p[0]==4))||true),
+};
+const merge=(...ms)=>Object.assign({},...ms);
+const put=(m,pts,c)=>{pts.forEach(([x,y])=>{if(x>=0&&y>=0&&x<16&&y<16)m[x+','+y]=c});return m};
+// extras around the coin
+const sparkPts=[[1,2],[0,2],[2,2],[1,1],[1,3]]; // little plus sparkle at (1,2)
+const sparkle=(m,x,y,c=W)=>put(m,[[x,y],[x-1,y],[x+1,y],[x,y-1],[x,y+1]],c);
+const tiny=(m,x,y,c=W)=>put(m,[[x,y]],c);
+const crown=(m,y=0,c=G,d=GD)=>put(put(m,[[5,y],[8,y],[10,y],[5,y+1],[6,y+1],[7,y+1],[8,y+1],[9,y+1],[10,y+1],[5,y+2],[6,y+2],[7,y+2],[8,y+2],[9,y+2],[10,y+2]].map(([x,yy])=>[x,yy]),c),[[7,y+1],[8,y+2]],'#ff3b4a');
+const wings=(m,c=W,d='#9fe6ff')=>{put(m,[[0,5],[1,5],[0,6],[1,6],[2,6],[0,7],[1,7],[2,7],[1,8],[2,8],[2,9]],c);put(m,[[15,5],[14,5],[15,6],[14,6],[13,6],[15,7],[14,7],[13,7],[14,8],[13,8],[13,9]],c);put(m,[[0,8],[15,8],[1,9],[14,9]],d);return m};
+// SVG wrappers
+const wrap=(body,{hue=false,spin=false,glow=null,twinkle=null,top=''}={},sz=18)=>{const id='cg'+(++uq);let defs='',g=body,attr='';
+  if(hue){defs+=`<filter id="${id}h" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="0"><animate attributeName="values" from="0" to="360" dur="3s" repeatCount="indefinite"/></feColorMatrix></filter>`;attr+=` filter="url(#${id}h)"`}
+  if(spin){const st=[1,1,1,1,1,1,.7,.4,.12,.4,.7];g=`<g><animateTransform attributeName="transform" type="matrix" values="${st.map(a=>a+' 0 0 1 '+(8*(1-a)).toFixed(2)+' 0').join(';')}" dur="2.2s" repeatCount="indefinite" calcMode="discrete"/>${g}</g>`}
+  let out=`<g${attr}>${g}</g>`;
+  if(glow)out=`<rect x="1" y="1" width="14" height="14" rx="7" fill="${glow}" opacity=".28"/>`+out;
+  if(top)out+=top;
+  if(twinkle)out+=`<g>${twinkle}<animate attributeName="opacity" values="1;.15;1" dur="1.4s" repeatCount="indefinite"/></g>`;
+  return `<svg viewBox="0 0 16 16" width="${sz}" height="${sz}" shape-rendering="crispEdges" aria-hidden="true">${defs?'<defs>'+defs+'</defs>':''}${out}</svg>`};
+return {RB,OUT,W,G,GD,px,coin,EMB,put,sparkle,tiny,crown,wings,wrap,merge}})();
+
+const {coin:C,put,crown,wings,wrap,px,RB,G,GD,W}=COIN;
+const sp=(x,y)=>[[x,y],[x-1,y],[x+1,y],[x,y-1],[x,y+1]];
+const twk=pts=>px(Object.fromEntries(pts.map(([x,y])=>[x+','+y,W])));
+const burstK=m=>{[[1,1],[14,1],[0,12],[15,12],[3,15],[12,15],[8,15],[1,4],[14,4]].forEach(([x,y],i)=>put(m,[[x,y]],RB[i%7]));return m};
+const ART=[
+ sz=>wrap(px(C({fill:'rings'})),{},sz),
+ sz=>wrap(px(C({fill:'rings',ring:G})),{},sz),
+ sz=>wrap(px(C({r:5.8,ring:G,emb:'note',fill:'rings'})),{twinkle:twk([...sp(2,2),...sp(13,13)])},sz),
+ sz=>wrap(px(wings(C({r:5.2,ring:G,emb:'note',fill:'rings'}))),{},sz),
+ sz=>wrap(px(crown(wings(C({cy:9.6,r:5.2,ring:G,emb:'note',fill:'rings'}),G,GD),0)),{spin:true},sz),
+ sz=>wrap(px(burstK(crown(wings(C({cy:9.6,r:5.2,ring:G,emb:'note',fill:'rings'}),G,GD),0))),{twinkle:twk([[1,1],[14,1],[3,15],[12,15]])},sz)];
+const TIERS=[1e6,2e6,3e6,4e6,5e6,1e7];
+const tierOf=n=>{let t=-1;TIERS.forEach((v,i)=>{if(n>=v)t=i});return t};
+const SC={};const svg=(t,sz)=>{const k=t+'_'+sz;return SC[k]||(SC[k]=ART[Math.max(0,t)](sz))};
+const tierName=t=>'Score Hero - '+TIERS[Math.max(0,t)]/1e6+' Million Score';
+return {TIERS,tierOf,svg,tierName}})();
 function badgeBox(){
-  const g=$('bgrid');if(!g)return;const n=skSt.boss|0,t=BADGE.tierOf(n),T=BADGE.TIERS;
+  const g=$('bgrid');if(!g)return;const T=BADGE.TIERS,n=skSt.boss|0,t=BADGE.tierOf(n);
   let tip;if(t<0)tip='Boss Slayer - 1 Boss Kill';
   else{tip='Boss Slayer - '+n+' Boss Kill'+(n==1?'':'s');const nx=T[t+1];tip+=nx?'\n'+(nx-n)+' kill'+(nx-n==1?'':'s')+' for Next Badge Upgrade':'\nMax Badge Reached'}
-  g.innerHTML='<button type="button" class="bslot '+(t<0?'off':'on')+'" data-tip="'+tip+'" aria-label="'+tip.replace('\n',' · ')+'">'+BADGE.svg(t,22)+'</button>';
+  const H=HERO.TIERS,hs=skSt.hi|0,ht=HERO.tierOf(hs);
+  let tip2;if(ht<0)tip2=HERO.tierName(0);
+  else{tip2='Score Hero - '+hs.toLocaleString()+' Best Score';const nx=H[ht+1];tip2+=nx?'\n'+(nx-hs).toLocaleString()+' points for Next Badge Upgrade':'\nMax Badge Reached'}
+  const slot=(on,tp,art)=>'<button type="button" class="bslot '+(on?'on':'off')+'" data-tip="'+tp+'" aria-label="'+tp.replace('\n',' · ')+'">'+art+'</button>';
+  g.innerHTML=slot(t>=0,tip,BADGE.svg(t,22))+slot(ht>=0,tip2,HERO.svg(ht,24));
 }
 const bdgOf=r=>{let k=Number(r.bk)||0;if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.boss|0);return k};
+const heroOf=r=>{let k=Math.max(Number(r.hb)||0,Number(r.s!=null?r.s:r.score)||0);if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.hi|0);return k};
 (()=>{const tp=document.createElement('div');tp.id='btip';document.body.append(tp);let cur=null,hid=0;
   const show=el=>{cur=el;tp.textContent=el.dataset.tip;const b=el.getBoundingClientRect();tp.classList.add('on');const w=tp.offsetWidth,h=tp.offsetHeight;
     let x=b.left+b.width/2-w/2;x=Math.max(6,Math.min(innerWidth-w-6,x));let y=b.top-h-8;if(y<6)y=b.bottom+8;tp.style.left=x+'px';tp.style.top=y+'px'};
@@ -2544,26 +2621,26 @@ function renderRows(){
   rows.slice(0,100).forEach((r,i)=>{
     const li=document.createElement('li');if(r.pid==uid)li.className='me';
     const a=document.createElement('span');a.className='r';a.textContent=i+1;
-    const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);{const bk=bdgOf(r),bt=BADGE.tierOf(bk);if(bt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=BADGE.tierName(bt);bd.innerHTML=BADGE.svg(bt,18);b.append(bd)}}if(i<5)li.classList.add('p'+(i+1));
+    const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);{const bk=bdgOf(r),bt=BADGE.tierOf(bk);if(bt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=BADGE.tierName(bt);bd.innerHTML=BADGE.svg(bt,18);b.append(bd)}const ht=HERO.tierOf(heroOf(r));if(ht>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=HERO.tierName(ht);bd.innerHTML=HERO.svg(ht,18);b.append(bd)}}if(i<5)li.classList.add('p'+(i+1));
     const c=document.createElement('span');c.className='s';c.textContent=Number(r.score).toLocaleString();
     li.append(a,mk,b,c);ol.append(li);
   });
   $('lbnote').textContent=(rows.length?rows.length+' player'+(rows.length>1?'s':'')+' today':'No scores yet today. Be the first.')+' · Group: '+GROUP+(postErr?' · Score not posted: '+postErr:'');
 }
-let skCol=true,bkCol=true;
+let skCol=true,bkCol=true,hbCol=true;
 async function loadLB(){
   if(!ready)return;
   try{const q=cols=>api('scores?select='+cols+'&day=eq.'+today+'&grp=eq.'+encodeURIComponent(GROUP)+'&v=eq.14&order=score.desc&limit=100');
-    const cols=()=>'pid,name,score,level'+(skCol?',skin':'')+(bkCol?',bk':'');let r=await q(cols());if(r.status==400&&bkCol){bkCol=false;r=await q(cols())}if(r.status==400&&skCol){skCol=false;r=await q(cols())}
+    const cols=()=>'pid,name,score,level'+(skCol?',skin':'')+(bkCol?',bk':'')+(hbCol?',hb':'');let r=await q(cols());if(r.status==400&&hbCol){hbCol=false;r=await q(cols())}if(r.status==400&&bkCol){bkCol=false;r=await q(cols())}if(r.status==400&&skCol){skCol=false;r=await q(cols())}
     if(!r.ok)throw await why(r);rows=await r.json();renderLB();skGold()}
   catch(e){$('lbnote').textContent='Could not load the leaderboard: '+(e&&e.msg||e&&e.message||e)}
 }
 async function submit(s,l){
   if(!ready){$('lbnote').textContent='Leaderboard not set up yet: add your Supabase details to config.js.';return}
-  try{const body={day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14,skin:SKINS[skinI].id,bk:skSt.boss|0};
+  try{const body={day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14,skin:SKINS[skinI].id,bk:skSt.boss|0,hb:skSt.hi|0};
     let r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)});
     // older boards have no skin column yet: post again without it
-    for(let k=0;k<2&&!r.ok&&r.status==400;k++){let t='';try{t=await r.clone().text()}catch(e){}let ch=0;if(/\bbk\b/.test(t)&&'bk' in body){bkCol=false;delete body.bk;ch=1}else if(/skin/i.test(t)&&'skin' in body){skCol=false;delete body.skin;ch=1}if(!ch)break;r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}
+    for(let k=0;k<3&&!r.ok&&r.status==400;k++){let t='';try{t=await r.clone().text()}catch(e){}let ch=0;if(/\bhb\b/.test(t)&&'hb' in body){hbCol=false;delete body.hb;ch=1}else if(/\bbk\b/.test(t)&&'bk' in body){bkCol=false;delete body.bk;ch=1}else if(/skin/i.test(t)&&'skin' in body){skCol=false;delete body.skin;ch=1}if(!ch)break;r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}
     if(!r.ok&&r.status!=409)throw await why(r);postErr='';const o=JSON.parse(LS.get(OFF)||'null');if(o){o.posted=1;LS.set(OFF,JSON.stringify(o))}loadLB()}
   catch(e){postErr=String(e&&e.msg||e&&e.message||e);console.error('Pulse Lane post failed',e);$('lbnote').textContent='Your score could not be posted: '+postErr;loadLB()}
 }
