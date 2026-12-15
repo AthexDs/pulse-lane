@@ -1874,7 +1874,7 @@ function chBuild(fresh=[]){const row=$('chRow');if(!row)return;row.textContent='
     const cv2=document.createElement('canvas');cv2.width=60*dpr;cv2.height=60*dpr;const nm=document.createElement('span');nm.className='cn';nm.textContent=open?k.name:'???';b.append(cv2,nm);
     if(!open)b.setAttribute('aria-label','Locked character');
     else{b.setAttribute('aria-label',k.name);b.addEventListener('click',()=>{skinI=i;LS.set('pl_skin',k.id);if($('skName')){$('skName').textContent=k.name;$('skNum').textContent=skNo(i)+' / '+skTot()}chSel()})}
-    row.append(b);chCv.push({g:cv2.getContext('2d'),open,dpr})});
+    row.append(b);chCv.push({g:cv2.getContext('2d'),open,dpr,si:i})});
   $('chCount').textContent=n+' / '+skTot()+' unlocked';if($('skNum'))$('skNum').textContent=skNo(skinI)+' / '+skTot();chSel();
   if(fresh.length&&!skBusy){const b=row.querySelector('[data-i="'+fresh[0]+'"]');if(b){const tR=b.getBoundingClientRect(),rR=row.getBoundingClientRect();row.scrollLeft=Math.max(0,row.scrollLeft+(tR.left-rR.left)-(row.clientWidth-tR.width)/2)}}}
 chBuild();
@@ -1903,7 +1903,7 @@ chBuild();
  const chLoop=now=>{requestAnimationFrame(chLoop);const r=$('chRow');if(!r||!chVis)return;
   // the character box stands still during a run, so it costs nothing while you play
   if(st=='play'&&!pz)return;const t=now/1000;
-  chCv.forEach((c,i)=>{const g=c.g;g.setTransform(c.dpr,0,0,c.dpr,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,60,60);g.save();g.translate(30,35);drawSkin(g,i,28,c.open?t:t*.4,x=>x,typeof pal!='undefined'&&pal&&pal.pl?pal.pl:[255,209,102]);g.restore();
+  chCv.forEach((c,i)=>{const g=c.g;g.setTransform(c.dpr,0,0,c.dpr,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,60,60);g.save();g.translate(30,35);drawSkin(g,c.si,28,c.open?t:t*.4,x=>x,typeof pal!='undefined'&&pal&&pal.pl?pal.pl:[255,209,102]);g.restore();
     if(!c.open){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#000';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.globalCompositeOperation='source-over'}})};requestAnimationFrame(chLoop)}
 function block(x,y,w,h,c,flash){
   const dep=Math.min(8,h*.22);
