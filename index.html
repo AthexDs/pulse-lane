@@ -290,6 +290,7 @@ li .n .ic{flex:none}
 li .n .bd{flex:none;display:inline-flex;margin-left:4px;width:18px;height:18px;cursor:help}
 li .n .bd svg{display:block}
 li .n .bd+.bd{margin-left:2px}
+li.tight .n .bd+.bd{margin-left:-7px}li.tight .n .bd svg{filter:drop-shadow(1px 0 0 #000a) drop-shadow(-1px 0 0 #000a)}
 .bbox{background:var(--panel);border:2px solid #f4f2ea;border-radius:22px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .bbox h3{font:400 20px/1.1 Bungee,sans-serif;margin:0;color:var(--ink)}
 main>.bbox{grid-area:b;align-self:stretch}
@@ -320,7 +321,7 @@ li .r{min-width:1.15em;text-align:left}
 li .n .ic:empty{display:none}
 li .n .ic{margin-right:4px}
 #lb li .s,.scorefly li .s{padding-left:12px}
-@media(min-width:1181px){main{grid-template-columns:clamp(250px,22vw,350px) clamp(380px,40vw,600px) clamp(290px,26vw,420px)}}
+@media(min-width:1181px){main{grid-template-columns:clamp(240px,19vw,320px) clamp(380px,38vw,580px) clamp(360px,32vw,520px)}}
 </style>
 <style id="sr-css">
 .srb{font:600 13px Outfit,sans-serif;padding:6px 14px;border-radius:99px;border:1.5px solid #ffffff55;background:#0b1f20cc;color:#fff;cursor:pointer;box-shadow:none}
@@ -2300,7 +2301,7 @@ requestAnimationFrame(frame);
 // (power-ups, cooldowns, boost, the boss) is moved forward by the length of the pause when play starts again.
 // Resuming counts down 3, 2, 1 with no invincibility afterwards.
 // ---- Sound report (pause screen): which part of the game made each sound, per level and per break ----
-const PL_BUILD='2026-12-15 r7 (score hero)';
+const PL_BUILD='2026-12-15 r9 (wide board)';
 const SR={ctx:null,segs:[],cur:null,an:null,td:null,fd:null,act:0,lastSt:'idle'};
 {const W=(n,f)=>function(...a){const p=SR.ctx;SR.ctx=n;try{return f.apply(this,a)}finally{SR.ctx=p}};
  const K=(n,f)=>function(...a){const s=SR.cur;if(s&&st=='play'){const k=(SR.ctx||'other')+' '+n;s.k[k]=(s.k[k]||0)+1}return f.apply(this,a)};
@@ -2595,6 +2596,69 @@ const tierOf=n=>{let t=-1;TIERS.forEach((v,i)=>{if(n>=v)t=i});return t};
 const SC={};const svg=(t,sz)=>{const k=t+'_'+sz;return SC[k]||(SC[k]=ART[Math.max(0,t)](sz))};
 const tierName=t=>'Score Hero - '+TIERS[Math.max(0,t)]/1e6+' Million Score';
 return {TIERS,tierOf,svg,tierName}})();
+// ---- Badges: Treasure Hunter (lifetime cubes: 1k, 2k, 3k, 4k, 5k, 6k, 10k) ----
+const TREAS=(()=>{
+const CHEST=(()=>{
+const K='#24140a',G='#ffd34d',GD='#c98a00',GL='#fff3b0',W='#ffffff',RB=['#ff3b3b','#ff9f1c','#ffe14d','#4dff88','#29d8ff','#5b6cff','#d14dff'];
+const WOOD={oak:['#9a6230','#74451f','#4a2a14'],dark:['#5d3a22','#43281a','#2c180d'],red:['#c0392b','#8e2a20','#5a1712'],gold:['#ffd34d','#e0a92a','#9c6d08'],royal:['#5b3fd1','#3f2b9a','#271a63'],diamond:['#9fe6ff','#5fc8ff','#2f6fd8']};
+const BAND={iron:['#9aa4b1','#5f6873'],gold:[G,GD],dia:['#9fe6ff','#2f8cff'],rainbow:null};
+let uq=0;
+const px=m=>{let s='';for(let y=0;y<16;y++){let x=0;while(x<16){const c=m[x+','+y];if(!c){x++;continue}let e=x+1;while(e<16&&m[e+','+y]==c)e++;s+=`<rect x="${x}" y="${y}" width="${e-x+.02}" height="1.02" fill="${c}"/>`;x=e}}return s};
+const put=(m,pts,c)=>{pts.forEach(([x,y])=>{if(x>=0&&y>=0&&x<16&&y<16)m[x+','+y]=c});return m};
+const hl=(m,y,a,b,c)=>{for(let x=a;x<=b;x++)put(m,[[x,y]],c);return m};
+function chest(o={}){const {open=false,wood='oak',band='iron',L=1,R=14,lock=true,gems=false,spill=false,goldLid=false}=o;const m={};
+  const [w1,w2,w3]=WOOD[wood];const bc=(x)=>band=='rainbow'?RB[(x-L)%7]:BAND[band][0],bd=band=='rainbow'?'#ffffff':BAND[band][1];
+  const sL=L+3,sR=R-3,mid=(L+R)/2;
+  if(!open){
+    hl(m,3,L+2,R-2,K);put(m,[[L+1,4],[R-1,4]],K);hl(m,4,L+2,R-2,w1);
+    for(let y=5;y<=6;y++){put(m,[[L,y],[R,y]],K);hl(m,y,L+1,R-1,y==5?w1:w2)}
+    put(m,[[L,7],[R,7]],K);for(let x=L+1;x<=R-1;x++)put(m,[[x,7]],bc(x));
+    for(let y=4;y<=6;y++)put(m,[[sL,y],[sR,y]],bc(sL));
+  }else{
+    hl(m,3,L+1,R-1,K);for(let y=4;y<=5;y++){put(m,[[L,y],[R,y]],K);hl(m,y,L+1,R-1,w3)}
+    put(m,[[sL,4],[sR,4],[sL,5],[sR,5]],w2);
+    // gold mound
+    hl(m,5,L+3,R-3,G);hl(m,6,L+1,R-1,G);put(m,[[L,6],[R,6]],K);hl(m,7,L+1,R-1,G);put(m,[[L,7],[R,7]],K);
+    put(m,[[L+4,5],[L+2,6],[R-4,6],[L+6,7]],GL);put(m,[[L+5,6],[R-2,7],[L+3,7]],GD);
+    if(gems)put(put(put(m,[[L+3,6]],'#ff3b4a'),[[R-3,5]],'#29d8ff'),[[Math.floor(mid)+1,7]],'#4dff88');
+    if(open==='big'){hl(m,4,L+4,R-4,G);put(m,[[Math.floor(mid),4]],GL);hl(m,5,L+2,R-2,G);put(m,[[L+3,5]],GL)}
+  }
+  put(m,[[L,8],[R,8]],K);for(let x=L+1;x<=R-1;x++)put(m,[[x,8]],open?bc(x):w2);
+  for(let y=9;y<=13;y++){put(m,[[L,y],[R,y]],K);hl(m,y,L+1,R-1,y==11?w2:w1);put(m,[[sL,y],[sR,y]],bc(sL))}
+  hl(m,14,L,R,K);
+  if(goldLid)put(m,[[L+2,4],[L+3,4]],GL);
+  if(lock){const a=Math.floor(mid),b=Math.ceil(mid);const y0=open?8:6;for(let y=y0;y<=y0+3;y++)put(m,[[a,y],[b,y]],bc(a));put(m,[[a,y0+2]],K);put(m,[[b,y0+2]],K);put(m,[[a,y0],[b,y0]],bd)}
+  if(spill)put(put(m,[[0,14],[1,15],[2,15],[14,15],[15,14],[13,15]],G),[[1,14],[14,14]],GD);
+  return m}
+const crown=(m,y=0)=>{put(m,[[5,y],[8,y],[10,y],[7,y]],G);hl(m,y+1,5,10,G);hl(m,y+2,5,10,GD);put(m,[[7,y+1]],'#ff3b4a');put(m,[[8,y+1]],'#29d8ff');return m};
+const wings=(m,c=W,d='#9fe6ff')=>{put(m,[[0,5],[1,5],[0,6],[1,6],[2,6],[0,7],[1,7],[2,7],[1,8],[2,8],[2,9]],c);put(m,[[15,5],[14,5],[15,6],[14,6],[13,6],[15,7],[14,7],[13,7],[14,8],[13,8],[13,9]],c);put(m,[[0,8],[15,8],[1,9],[14,9]],d);return m};
+const rays=(m,c=GL)=>{put(m,[[8,0],[7,0],[0,4],[15,4],[2,1],[13,1],[0,8],[15,8]],c);return m};
+const burst=m=>{[[1,1],[14,1],[0,11],[15,11],[0,15],[15,15],[1,3],[14,3]].forEach(([x,y],i)=>put(m,[[x,y]],RB[i%7]));return m};
+const sp=(x,y)=>[[x,y],[x-1,y],[x+1,y],[x,y-1],[x,y+1]];
+const twk=pts=>px(Object.fromEntries(pts.map(([x,y])=>[x+','+y,W])));
+const coinPop=()=>`<g><animateTransform attributeName="transform" type="translate" values="0 2;0 0;0 -1;0 0;0 2;0 2" dur="1.2s" repeatCount="indefinite" calcMode="discrete"/>${px(put(put({},[[7,1],[8,1],[6,2],[9,2],[6,3],[9,3],[7,4],[8,4]],G),[[7,2],[8,2],[7,3],[8,3]],GL))}</g>`;
+const wrap=(body,{glow=null,twinkle=null,top='',back='',hue=false}={},sz=18)=>{const id='ch'+(++uq);let defs='',attr='';
+  if(hue){defs=`<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="0"><animate attributeName="values" from="0" to="360" dur="3s" repeatCount="indefinite"/></feColorMatrix></filter>`;attr=` filter="url(#${id})"`}
+  let out=back+`<g${attr}>${body}</g>`+top;
+  if(glow)out=`<rect x="0" y="2" width="16" height="13" rx="6" fill="${glow}" opacity=".3"/>`+out;
+  if(twinkle)out+=`<g>${twinkle}<animate attributeName="opacity" values="1;.15;1" dur="1.4s" repeatCount="indefinite"/></g>`;
+  return `<svg viewBox="0 0 16 16" width="${sz}" height="${sz}" shape-rendering="crispEdges" aria-hidden="true">${defs?'<defs>'+defs+'</defs>':''}${out}</svg>`};
+return {px,put,chest,crown,wings,rays,burst,sp,twk,coinPop,wrap,G,GD,RB}})();
+
+const {px,put,chest:C,crown,burst,sp,twk,wrap}=CHEST;
+const ART=[
+ sz=>wrap(px(C({})),{},sz),
+ sz=>wrap(px(C({wood:'dark',band:'gold'})),{},sz),
+ sz=>wrap(px(C({wood:'red',band:'gold'})),{},sz),
+ sz=>wrap(px(C({open:true,wood:'royal',band:'dia',gems:true})),{},sz),
+ sz=>wrap(px(C({open:true,band:'gold',gems:true})),{hue:true},sz),
+ sz=>wrap(px(burst(crown(C({open:true,wood:'diamond',band:'gold',gems:true,spill:true}),0))),{},sz),
+ sz=>wrap(px(crown(C({open:true,wood:'gold',band:'rainbow',gems:true,spill:true}),0)),{glow:'#d14dff',twinkle:twk([...sp(2,2),...sp(13,2)])},sz)];
+const TIERS=[1000,2000,3000,4000,5000,6000,10000];
+const tierOf=n=>{let t=-1;TIERS.forEach((v,i)=>{if(n>=v)t=i});return t};
+const SC={};const svg=(t,sz)=>{const k=t+'_'+sz;return t==4?ART[4](sz):(SC[k]||(SC[k]=ART[Math.max(0,t)](sz)))};
+const tierName=t=>'Treasure Hunter - '+TIERS[Math.max(0,t)].toLocaleString('en-US')+' Cubes';
+return {TIERS,tierOf,svg,tierName}})();
 function badgeBox(){
   const g=$('bgrid');if(!g)return;const T=BADGE.TIERS,n=skSt.boss|0,t=BADGE.tierOf(n);
   let tip;if(t<0)tip='Boss Slayer - 1 Boss Kill';
@@ -2603,9 +2667,16 @@ function badgeBox(){
   let tip2;if(ht<0)tip2=HERO.tierName(0);
   else{tip2='Score Hero - '+hs.toLocaleString()+' Best Score';const nx=H[ht+1];tip2+=nx?'\n'+(nx-hs).toLocaleString()+' points for Next Badge Upgrade':'\nMax Badge Reached'}
   const slot=(on,tp,art)=>'<button type="button" class="bslot '+(on?'on':'off')+'" data-tip="'+tp+'" aria-label="'+tp.replace('\n',' · ')+'">'+art+'</button>';
-  g.innerHTML=slot(t>=0,tip,BADGE.svg(t,22))+slot(ht>=0,tip2,HERO.svg(ht,24));
+  const C3=TREAS.TIERS,cn=skSt.cubes|0,ct=TREAS.tierOf(cn);
+  let tip3;if(ct<0)tip3=TREAS.tierName(0);
+  else{tip3='Treasure Hunter - '+cn.toLocaleString()+' Cubes Collected';const nx=C3[ct+1];tip3+=nx?'\n'+(nx-cn).toLocaleString()+' cubes for Next Badge Upgrade':'\nMax Badge Reached'}
+  g.innerHTML=slot(t>=0,tip,BADGE.svg(t,22))+slot(ht>=0,tip2,HERO.svg(ht,24))+slot(ct>=0,tip3,TREAS.svg(ct,24));
 }
 const bdgOf=r=>{let k=Number(r.bk)||0;if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.boss|0);return k};
+const treasOf=r=>{let k=Number(r.tc)||0;if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.cubes|0);return k};
+// badges overlap only on rows where the name would otherwise be cut off
+function fitBadges(){document.querySelectorAll('#lb li').forEach(li=>{if(!li.querySelector('.bd+.bd'))return;li.classList.remove('tight');const nm=li.querySelector('.nm');if(nm&&nm.clientWidth&&nm.scrollWidth>nm.clientWidth+1)li.classList.add('tight')})}
+try{new ResizeObserver(()=>fitBadges()).observe($('lb'))}catch(e){}
 const heroOf=r=>{let k=Math.max(Number(r.hb)||0,Number(r.s!=null?r.s:r.score)||0);if(r.id==uid||r.pid==uid)k=Math.max(k,skSt.hi|0);return k};
 (()=>{const tp=document.createElement('div');tp.id='btip';document.body.append(tp);let cur=null,hid=0;
   const show=el=>{cur=el;tp.textContent=el.dataset.tip;const b=el.getBoundingClientRect();tp.classList.add('on');const w=tp.offsetWidth,h=tp.offsetHeight;
@@ -2621,26 +2692,27 @@ function renderRows(){
   rows.slice(0,100).forEach((r,i)=>{
     const li=document.createElement('li');if(r.pid==uid)li.className='me';
     const a=document.createElement('span');a.className='r';a.textContent=i+1;
-    const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);{const bk=bdgOf(r),bt=BADGE.tierOf(bk);if(bt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=BADGE.tierName(bt);bd.innerHTML=BADGE.svg(bt,18);b.append(bd)}const ht=HERO.tierOf(heroOf(r));if(ht>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=HERO.tierName(ht);bd.innerHTML=HERO.svg(ht,18);b.append(bd)}}if(i<5)li.classList.add('p'+(i+1));
+    const mk=skMini(r.k||r.skin||'classic');const b=document.createElement('span');b.className='n';{const ic=document.createElement('span');ic.className='ic';if(i<3)ic.innerHTML=RANK_ICON[i];b.append(ic)}const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name||'Anonymous';b.append(nm);{const bk=bdgOf(r),bt=BADGE.tierOf(bk);if(bt>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=BADGE.tierName(bt);bd.innerHTML=BADGE.svg(bt,18);b.append(bd)}const ht=HERO.tierOf(heroOf(r));if(ht>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=HERO.tierName(ht);bd.innerHTML=HERO.svg(ht,18);b.append(bd)}const ct=TREAS.tierOf(treasOf(r));if(ct>=0){const bd=document.createElement('span');bd.className='bd';bd.dataset.tip=TREAS.tierName(ct);bd.innerHTML=TREAS.svg(ct,18);b.append(bd)}}if(i<5)li.classList.add('p'+(i+1));
     const c=document.createElement('span');c.className='s';c.textContent=Number(r.score).toLocaleString();
     li.append(a,mk,b,c);ol.append(li);
   });
+  requestAnimationFrame(fitBadges);
   $('lbnote').textContent=(rows.length?rows.length+' player'+(rows.length>1?'s':'')+' today':'No scores yet today. Be the first.')+' · Group: '+GROUP+(postErr?' · Score not posted: '+postErr:'');
 }
-let skCol=true,bkCol=true,hbCol=true;
+let skCol=true,bkCol=true,hbCol=true,tcCol=true;
 async function loadLB(){
   if(!ready)return;
   try{const q=cols=>api('scores?select='+cols+'&day=eq.'+today+'&grp=eq.'+encodeURIComponent(GROUP)+'&v=eq.14&order=score.desc&limit=100');
-    const cols=()=>'pid,name,score,level'+(skCol?',skin':'')+(bkCol?',bk':'')+(hbCol?',hb':'');let r=await q(cols());if(r.status==400&&hbCol){hbCol=false;r=await q(cols())}if(r.status==400&&bkCol){bkCol=false;r=await q(cols())}if(r.status==400&&skCol){skCol=false;r=await q(cols())}
+    const cols=()=>'pid,name,score,level'+(skCol?',skin':'')+(bkCol?',bk':'')+(hbCol?',hb':'')+(tcCol?',tc':'');let r=await q(cols());if(r.status==400&&tcCol){tcCol=false;r=await q(cols())}if(r.status==400&&hbCol){hbCol=false;r=await q(cols())}if(r.status==400&&bkCol){bkCol=false;r=await q(cols())}if(r.status==400&&skCol){skCol=false;r=await q(cols())}
     if(!r.ok)throw await why(r);rows=await r.json();renderLB();skGold()}
   catch(e){$('lbnote').textContent='Could not load the leaderboard: '+(e&&e.msg||e&&e.message||e)}
 }
 async function submit(s,l){
   if(!ready){$('lbnote').textContent='Leaderboard not set up yet: add your Supabase details to config.js.';return}
-  try{const body={day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14,skin:SKINS[skinI].id,bk:skSt.boss|0,hb:skSt.hi|0};
+  try{const body={day:today,grp:GROUP,pid:uid,name:(LS.get('pl_nick')||'Anonymous').slice(0,16),score:Math.round(s),level:l,v:14,skin:SKINS[skinI].id,bk:skSt.boss|0,hb:skSt.hi|0,tc:skSt.cubes|0};
     let r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)});
     // older boards have no skin column yet: post again without it
-    for(let k=0;k<3&&!r.ok&&r.status==400;k++){let t='';try{t=await r.clone().text()}catch(e){}let ch=0;if(/\bhb\b/.test(t)&&'hb' in body){hbCol=false;delete body.hb;ch=1}else if(/\bbk\b/.test(t)&&'bk' in body){bkCol=false;delete body.bk;ch=1}else if(/skin/i.test(t)&&'skin' in body){skCol=false;delete body.skin;ch=1}if(!ch)break;r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}
+    for(let k=0;k<4&&!r.ok&&r.status==400;k++){let t='';try{t=await r.clone().text()}catch(e){}let ch=0;if(/\btc\b/.test(t)&&'tc' in body){tcCol=false;delete body.tc;ch=1}else if(/\bhb\b/.test(t)&&'hb' in body){hbCol=false;delete body.hb;ch=1}else if(/\bbk\b/.test(t)&&'bk' in body){bkCol=false;delete body.bk;ch=1}else if(/skin/i.test(t)&&'skin' in body){skCol=false;delete body.skin;ch=1}if(!ch)break;r=await api('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}
     if(!r.ok&&r.status!=409)throw await why(r);postErr='';const o=JSON.parse(LS.get(OFF)||'null');if(o){o.posted=1;LS.set(OFF,JSON.stringify(o))}loadLB()}
   catch(e){postErr=String(e&&e.msg||e&&e.message||e);console.error('Pulse Lane post failed',e);$('lbnote').textContent='Your score could not be posted: '+postErr;loadLB()}
 }
