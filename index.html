@@ -900,7 +900,7 @@ function setScore(v){
 }
 let disco=false,rainbow=false;
 function checkMile(){
-  const m=Math.floor(score/50000);if(m<=lastMile)return;try{chHit()}catch(e){}hopAt=performance.now();
+  const m=Math.floor(score/50000);if(m<=lastMile)return;hopAt=performance.now();
   if(boss){lastMile=m;if(score>=1e6)rainbow=true;setScore(score);return}
   if(!rainbow&&score>=1e6){rainbow=true;$('hs').classList.add('rainbow');if(!disco){disco=true;say('DISCO!','top',[255,120,240])}}
   const dia=Math.floor(score/100000)>Math.floor(lastMile/2);lastMile=m;
@@ -1168,7 +1168,7 @@ function showOver(secs,topBpm){
   $('over').hidden=false;try{chOverShow()}catch(e){}renderYou();
   if(official&&lbHold)scoreIntro();else if(skQ.length)skSolo();else $('share').focus();
 }
-function move(to){if(st!='play'||pz)return;const nl=Math.max(0,Math.min(NL-1,to));if(nl!=lane)wobV+=Math.sign(nl-lane)*Math.min(14,7+3*Math.abs(nl-lane));lane=nl}
+function move(to){if(st!='play'||pz)return;const nl=Math.max(0,Math.min(NL-1,to));if(nl!=lane&&skRun)skRun.laneT=0;if(nl!=lane)wobV+=Math.sign(nl-lane)*Math.min(14,7+3*Math.abs(nl-lane));lane=nl}
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();if(st!='play')return;
   const r=cv.getBoundingClientRect(),x=e.clientX-r.left,sp=laneW()+gapW();
@@ -1463,7 +1463,7 @@ function bossHit(now){
   else{b.dieAt=now;if(ac){sweep(ac.currentTime,220,28,2.4,.22);noise(ac.currentTime,'lowpass',320,.4,2.4,null,fx)}obs=obs.filter(o=>!(o.boss&&o.t>vt-.01));gems=gems.filter(g=>g.t<vt);say('BOSS DOWN!','top',[255,220,120])}
 }
 function bossEnd(){
-  boss=null;bossDone=true;disco=true;skRun.boss=true;skSt.boss++;skSave();try{badgeBox()}catch(e){}
+  boss=null;bossDone=true;disco=true;skRun.boss=true;skSt.boss++;skSave();try{chBoss()}catch(e){}try{badgeBox()}catch(e){}
   $('hs').classList.remove('alarm');if(rainbow){$('hs').classList.add('rainbow');$('spark').classList.add('on')}
   // the song jumps ahead to the level-52 Special Break
   ensureLvl(SPECIAL_L+2);const b0=lvlStart[SPECIAL_L],d=barStart(b0)-vnow();t0-=d;bossSkip+=d;stepI=b0*16;genTo=b0;nextT=t0+stepTime(stepI);obs=[];gems=[];
@@ -1760,12 +1760,32 @@ if(typeof skSt.hi!='number')skSt.hi=0;
 if(typeof skSt.days!='number')skSt.days=0;
 if(!skSt.pod||typeof skSt.pod!='object')skSt.pod={t5:0,t3:0,t1:0,d:''};
 if(!skSt.chal||typeof skSt.chal!='object')skSt.chal={n:0,d:''};
-// Daily Challenge: one per day (for now the same one every day). Done = reach the goal in a run before spending any meter charge.
-const CHAL={text:'Achieve 500,000 Score Without Using Any Meter Charges',goal:5e5};
+// Daily Challenge: one picked per calendar day from this list (same pick for everyone on that date, never the same two days in a row).
+const CHALS=[
+ {id:'nometer',text:'Achieve 500,000 Score Without Using Any Meter Charges'},
+ {id:'nolife',text:'Defeat the Boss Without Picking Up Any Extra-Life Tokens'},
+ {id:'nofull',text:'Get to Level 50 Without Your Meter Ever Reaching Full (20/20)'},
+ {id:'lanes',text:'Reach Level 50 Without Staying in the Same Lane for More Than 3 Seconds'},
+ {id:'shield5',text:'Defeat the Boss Without Ever Keeping a Shield Longer Than 5 Seconds'}];
+const chIdx=d=>{let h=2166136261;for(const c of 'pl-chal-'+d){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)%CHALS.length};
+const chPick=d=>{if(d=='2026-12-15')return 0;const p=new Date(d+'T12:00:00');p.setDate(p.getDate()-1);
+  const y=p.getFullYear()+'-'+String(p.getMonth()+1).padStart(2,'0')+'-'+String(p.getDate()).padStart(2,'0');let i=chIdx(d);const yi=y=='2026-12-15'?0:chIdx(y);if(i==yi)i=(i+1)%CHALS.length;return i};
+const CHAL=CHALS[chPick(today)];
 const chDone=()=>skSt.chal.d==today;
 function chRender(){document.querySelectorAll('.chal').forEach(e=>{e.querySelector('.cht').textContent=CHAL.text;if(!e.classList.contains('flipout'))e.classList.toggle('done',chDone())})}
-function chHit(){if(st!='play'||!skRun||skRun.mu||skRun.ch||chDone()||score<CHAL.goal)return;skRun.ch=1;skSt.chal.n=(skSt.chal.n|0)+1;skSt.chal.d=today;skSave();try{say('Daily Challenge complete!','top',[255,211,77])}catch(e){}
+// rules are checked every frame while playing (not while paused); a broken rule ends the challenge for that run
+const chOpen=()=>st=='play'&&skRun&&!skRun.noCh&&!skRun.ch&&!skRun.cf&&!chDone();
+function chWin(){if(!chOpen())return;skRun.ch=1;skSt.chal.n=(skSt.chal.n|0)+1;skSt.chal.d=today;skSave();try{say('Daily Challenge complete!','top',[255,211,77])}catch(e){}
   document.querySelectorAll('.chal:not(#chOver)').forEach(e=>e.classList.add('done'));try{badgeBox()}catch(e){}}
+function chFail(k){if(!chOpen())return;if(k&&k!=CHAL.id)return;skRun.cf=1;try{say('Daily Challenge failed this run','top',[255,130,130])}catch(e){}}
+let chLast=0;
+function chTick(nowMs){const dt=Math.min(100,Math.max(0,nowMs-(chLast||nowMs)));chLast=nowMs;if(!chOpen())return;
+  const id=CHAL.id,L=lvl+1;
+  if(id=='nometer'){if(skRun.mu)return chFail();if(score>=5e5)chWin()}
+  else if(id=='nofull'){if(meter>=METER_MAX)return chFail();if(L>=50)chWin()}
+  else if(id=='lanes'){if(!frozen&&!(boss&&(boss.intro||boss.dieAt)))skRun.laneT=(skRun.laneT||0)+dt;if(skRun.laneT>3000)return chFail();if(L>=50)chWin()}
+  else if(id=='shield5'){if(pws.shield){if(!frozen)skRun.shT=(skRun.shT||0)+dt;if(skRun.shT>5000)return chFail()}else skRun.shT=0}}
+function chBoss(){if(CHAL.id=='nolife'||CHAL.id=='shield5')chWin()}
 function chOverShow(){const e=$('chOver');if(!e)return;e.classList.remove('pop','flipout');void e.offsetWidth;
   if(!(skRun&&skRun.ch)){e.classList.toggle('done',chDone());return}
   // wait until the score screen is really showing (a character unlock or the score flight can cover it first)
@@ -1990,6 +2010,7 @@ function frameBody(nowMs){
     if(nowMs-frozen.start>=4300){frozen=null;invUntil=nowMs+2000;skRevAt=invUntil;master.gain.setTargetAtTime(.75,ac.currentTime,.2);say('GO!','top',[255,255,255])}
   }
   pzTick(nowMs);
+  if(st=='play'&&!pz){try{chTick(nowMs)}catch(e){}}else chLast=0;
   if(st=='play'&&!pz){
     const b=pws.boost;
     if(b){
@@ -2046,7 +2067,7 @@ function frameBody(nowMs){
     for(const q of specials){
       if(q.done||q.t-GEM_WIN*1.5>vt)continue;
       if(boost||q.g.taken){q.done=1;q.gone=q.gone??vt;continue}
-      if(q.lane==lane&&vt>=q.t-GEM_WIN){q.done=2;q.g.taken=1;pickSfx(q.k=='life');
+      if(q.lane==lane&&vt>=q.t-GEM_WIN){q.done=2;q.g.taken=1;pickSfx(q.k=='life');if(q.k=='life')try{chFail('nolife')}catch(e){}
         if(q.k=='meter'){meter=METER_MAX;say('Meter full!','top',[255,209,102])}
         else if(lives<MAX_LIVES){lives++;say('Extra life!','top',[120,255,160])}else say('You already hold an extra life','top',[120,255,160]);
         for(let i=0;i<24;i++){const a=Math.random()*6.28,v=80+Math.random()*200;parts.push({x:laneCenter(lane),y:H*.82,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,l:.9,c:q.k=='life'?[120,255,160]:[255,209,102]})}}
@@ -2341,7 +2362,7 @@ requestAnimationFrame(frame);
 // (power-ups, cooldowns, boost, the boss) is moved forward by the length of the pause when play starts again.
 // Resuming counts down 3, 2, 1 with no invincibility afterwards.
 // ---- Sound report (pause screen): which part of the game made each sound, per level and per break ----
-const PL_BUILD='2026-12-15 r13 (badge sync)';
+const PL_BUILD='2026-12-15 r14 (daily challenges)';
 const SR={ctx:null,segs:[],cur:null,an:null,td:null,fd:null,act:0,lastSt:'idle'};
 {const W=(n,f)=>function(...a){const p=SR.ctx;SR.ctx=n;try{return f.apply(this,a)}finally{SR.ctx=p}};
  const K=(n,f)=>function(...a){const s=SR.cur;if(s&&st=='play'){const k=(SR.ctx||'other')+' '+n;s.k[k]=(s.k[k]||0)+1}return f.apply(this,a)};
